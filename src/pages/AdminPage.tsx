@@ -15,6 +15,7 @@ import type {
   Complaint,
   EventItem,
   Executive,
+  GalleryItem,
   MemoItem,
   Programme,
 } from '../types';
@@ -35,6 +36,18 @@ interface AdminPageProps {
   onTabChange: (tab: AdminView) => void;
   onAuthChange: (authenticated: boolean, email?: string) => void;
   onAssociationUpdated: (info: AssociationInfo) => void;
+}
+
+const inputCls =
+  'w-full px-3.5 py-2.5 bg-white/[0.06] focus:bg-white/[0.09] rounded-xl text-[13px] text-white placeholder-white/35 outline-none transition-colors';
+const selectCls =
+  'w-full px-3.5 py-2.5 bg-[#0c0f18] focus:bg-[#111522] rounded-xl text-[13px] text-white outline-none transition-colors';
+const labelCls = 'block text-[10px] uppercase tracking-[0.18em] text-white/65';
+
+function formatDisplayDate(dateStr: string): string {
+  const dt = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(dt.getTime())) return dateStr.replace(/-/g, ' ');
+  return dt.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function AdminPage({
@@ -59,9 +72,10 @@ export function AdminPage({
   const [events, setEvents] = useState<EventItem[]>([]);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [landmarks, setLandmarks] = useState<CampusLandmark[]>([]);
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [confirmMessage, setConfirmMessage] = useState({
     title: 'Changes published',
-    detail: 'Your update is now live on the student-facing RUNSA portal.',
+    detail: 'Your update is now live on the student facing RUNSA portal.',
   });
 
   // Memo / Flyer upload form
@@ -120,12 +134,20 @@ export function AdminPage({
     latitude: '7.6812',
     longitude: '4.4583',
     description: '',
-    hours: 'Mon – Fri: 8:00 AM – 5:00 PM',
+    hours: 'Mon to Fri: 8:00 AM to 5:00 PM',
   });
+
+  const [galleryForm, setGalleryForm] = useState({
+    title: '',
+    category: 'Campus Life',
+    caption: '',
+    photographer: 'RUNSA Media',
+  });
+  const [galleryImage, setGalleryImage] = useState<File | null>(null);
 
   const loadAll = async () => {
     try {
-      const [a, ex, pr, me, ev, cp, lm] = await Promise.all([
+      const [a, ex, pr, me, ev, cp, lm, gl] = await Promise.all([
         api.getAssociation(),
         api.getExecutives(),
         api.getProgrammes(),
@@ -133,6 +155,7 @@ export function AdminPage({
         api.getEvents(),
         api.getComplaints(),
         api.getLandmarks(),
+        api.getGallery(),
       ]);
       setAssoc(a);
       setExecutives(ex);
@@ -141,6 +164,7 @@ export function AdminPage({
       setEvents(ev);
       setComplaints(cp);
       setLandmarks(lm);
+      setGalleryItems(gl);
 
       const edits: Record<number, { status: Complaint['status']; admin_response: string }> = {};
       cp.forEach((c) => {
@@ -179,78 +203,80 @@ export function AdminPage({
 
   if (!isAdmin) {
     return (
-      <div className="max-w-md mx-auto px-5 py-16 animate-page-enter">
-        <div className="bg-white rounded-[16px] border border-[#DCE4F0] shadow-xs p-8 space-y-5">
-          <div className="w-11 h-11 rounded-[10px] bg-[#0B2D6B] text-[#E8C44C] flex items-center justify-center">
+      <div className="relative z-30 max-w-md mx-auto px-6 pt-32 pb-16 animate-page-enter">
+        <div className="obsidian-surface rounded-2xl p-8 space-y-6">
+          <div className="w-11 h-11 rounded-xl bg-[#e3b83e]/12 text-[#e3b83e] flex items-center justify-center">
             <Lock className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#0B2D6B]">
-              RUNSA SECRETARIAT
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[#3b82f6]">
+              RUNSA Secretariat
             </p>
-            <h1 className="text-[26px] font-bold text-[#0B1B3A] mt-1">Admin workspace</h1>
-            <p className="text-[14px] text-[#475B7A] mt-1">
+            <h1 className="font-serif-editorial text-4xl text-white mt-1">Admin workspace</h1>
+            <p className="text-[13.5px] text-[#8c8c94] font-light mt-2 leading-relaxed">
               Sign in to upload memos &amp; flyers, publish events, manage directory records, and review complaints.
             </p>
           </div>
 
           {loginError && (
-            <div className="p-3 rounded-[9px] bg-rose-50 border border-rose-200 text-rose-700 text-[13px] font-medium">
+            <div className="p-3.5 rounded-xl bg-rose-950/45 text-rose-300 text-[13px]">
               {loginError}
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-semibold text-[#0B1B3A]">Admin email</label>
+              <label className={labelCls}>Admin email</label>
               <input
                 type="email"
                 required
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
                 placeholder="admin@runsa.run.edu.ng"
-                className="w-full px-3.5 py-2.5 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                className={inputCls}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[13px] font-semibold text-[#0B1B3A]">Password</label>
+              <label className={labelCls}>Password</label>
               <input
                 type="password"
                 required
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 placeholder="Enter admin password"
-                className="w-full px-3.5 py-2.5 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                className={inputCls}
               />
             </div>
 
             <button
               type="submit"
               disabled={loggingIn}
-              className="w-full py-2.5 rounded-[9px] bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[14px] transition cursor-pointer"
+              className="w-full py-3 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.2em] transition-colors cursor-pointer"
             >
               {loggingIn ? 'Signing in...' : 'Open admin workspace →'}
             </button>
           </form>
 
-          <div className="p-4 rounded-[12px] bg-[#E8EFFA] border border-[#D4E0F2] text-[12px] text-[#475B7A] space-y-1.5">
-            <div className="font-bold text-[#0B1B3A]">Secretariat Demo Credentials</div>
-            <div>
-              Email: <code className="font-mono text-[#0B2D6B]">admin@runsa.run.edu.ng</code>
+          <div className="p-4 rounded-xl bg-white/[0.04] text-[12px] text-[#8c8c94] space-y-1.5">
+            <div className="text-[10px] uppercase tracking-[0.2em] text-[#e3b83e]">
+              Secretariat Demo Credentials
             </div>
             <div>
-              Password: <code className="font-mono text-[#0B2D6B]">RUNSA-Admin-2026</code>
+              Email: <code className="font-mono text-white">admin@runsa.run.edu.ng</code>
+            </div>
+            <div>
+              Password: <code className="font-mono text-white">RUNSAAdmin2026</code>
             </div>
             <button
               type="button"
               onClick={() => {
                 setLoginEmail('admin@runsa.run.edu.ng');
-                setLoginPassword('RUNSA-Admin-2026');
+                setLoginPassword('RUNSAAdmin2026');
               }}
-              className="text-[#0B2D6B] font-bold underline cursor-pointer pt-1"
+              className="text-[#3b82f6] hover:text-white text-[11px] uppercase tracking-[0.16em] cursor-pointer pt-1"
             >
-              Fill credentials
+              Fill credentials →
             </button>
           </div>
         </div>
@@ -315,7 +341,7 @@ export function AdminPage({
       await loadAll();
       setConfirmMessage({
         title: 'Campus event published',
-        detail: 'Your event is now live on the student Events calendar and Home page.',
+        detail: 'Your event is now live on the student Events calendar.',
       });
       onTabChange('confirmation');
     } finally {
@@ -349,10 +375,21 @@ export function AdminPage({
       });
       setLandmarkForm({ ...landmarkForm, name: '', description: '' });
     }
+    if (galleryForm.title.trim() && galleryImage) {
+      const fd = new FormData();
+      fd.append('title', galleryForm.title);
+      fd.append('category', galleryForm.category);
+      fd.append('caption', galleryForm.caption);
+      fd.append('photographer', galleryForm.photographer);
+      fd.append('image', galleryImage);
+      await api.createGalleryItem(fd);
+      setGalleryForm({ ...galleryForm, title: '', caption: '' });
+      setGalleryImage(null);
+    }
     await loadAll();
     setConfirmMessage({
       title: 'Directory updates saved',
-      detail: 'Association profile, executive records, programmes, and map pins have been updated.',
+      detail: 'Association profile, executive records, programmes, gallery, and map pins have been updated.',
     });
     onTabChange('confirmation');
   };
@@ -364,7 +401,6 @@ export function AdminPage({
     await loadAll();
   };
 
-  // Recent activity items combining memos, events, complaints
   const recentActivity = [
     ...memos.slice(0, 2).map((m) => ({
       id: `m-${m.id}`,
@@ -390,122 +426,115 @@ export function AdminPage({
   ];
 
   return (
-    <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[72px] py-[40px] space-y-[22px] animate-page-enter">
+    <div className="relative z-30 max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] pt-28 pb-16 space-y-8 animate-page-enter">
       {/* OVERVIEW */}
       {activeTab === 'overview' && (
         <>
-          <div className="bg-[#0B2D6B] rounded-[16px] p-[28px] space-y-[9px] relative overflow-hidden border border-[#163F87]">
+          <div className="obsidian-surface rounded-2xl p-7 sm:p-9 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <span className="bg-[#E8C44C] px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#071F4A]">
-                ADMIN  /  RUNSA WORKSPACE
+              <span className="text-[10px] uppercase tracking-[0.24em] text-[#e3b83e]">
+                Admin · RUNSA Workspace
               </span>
-              <div className="flex items-center gap-3 text-[12px] text-[#C8D7F0]">
+              <div className="flex items-center gap-4 text-[12px] text-[#8c8c94]">
                 <span>{adminEmail || 'admin@runsa.run.edu.ng'}</span>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] bg-[#163F87] hover:bg-[#1e4ea3] text-white font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white text-[10px] uppercase tracking-[0.18em] cursor-pointer transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" /> Sign out
                 </button>
               </div>
             </div>
-            <h1 className="font-bold text-[36px] sm:text-[49px] leading-[1.1] tracking-[-1.47px] text-white">
+            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
               Manage student content
             </h1>
-            <p className="text-[16px] leading-[23px] text-[#D7E3F7]">
+            <p className="text-[15px] text-[#8c8c94] font-light">
               Publish campus updates and events, manage directory records, and review student complaints.
             </p>
           </div>
 
           {/* 3 Content Modules */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-[16px]">
-            <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-[24px] flex flex-col items-start gap-[15px] card-lift">
-              <span className="bg-[#E8EFFA] px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#0B2D6B]">
-                01
-              </span>
-              <h2 className="font-bold text-[22px] text-[#0B1B3A]">Memos &amp; flyers</h2>
-              <p className="text-[14px] text-[#475B7A] flex-1">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="obsidian-surface rounded-2xl p-6 flex flex-col items-start gap-4 card-lift">
+              <span className="text-[10px] uppercase tracking-[0.22em] text-[#3b82f6]">Module 01</span>
+              <h2 className="font-serif-editorial text-3xl text-white">Memos &amp; flyers</h2>
+              <p className="text-[13.5px] text-[#8c8c94] font-light flex-1">
                 Upload a PDF memo or image flyer for the student bulletin ({memos.length} published).
               </p>
               <button
                 type="button"
                 onClick={() => switchToMemoOrFlyer('memo')}
-                className="bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[14px] px-[16px] py-[11px] rounded-[9px] transition cursor-pointer"
+                className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer"
               >
-                Upload memo or flyer  ↗
+                Upload memo or flyer ↗
               </button>
             </div>
 
-            <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-[24px] flex flex-col items-start gap-[15px] card-lift">
-              <span className="bg-[#E8EFFA] px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#0B2D6B]">
-                02
-              </span>
-              <h2 className="font-bold text-[22px] text-[#0B1B3A]">Events</h2>
-              <p className="text-[14px] text-[#475B7A] flex-1">
+            <div className="obsidian-surface rounded-2xl p-6 flex flex-col items-start gap-4 card-lift">
+              <span className="text-[10px] uppercase tracking-[0.22em] text-[#3b82f6]">Module 02</span>
+              <h2 className="font-serif-editorial text-3xl text-white">Events</h2>
+              <p className="text-[13.5px] text-[#8c8c94] font-light flex-1">
                 Add an event with its date, time, banner, and venue ({events.length} active).
               </p>
               <button
                 type="button"
                 onClick={() => onTabChange('add-event')}
-                className="bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[14px] px-[16px] py-[11px] rounded-[9px] transition cursor-pointer"
+                className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer"
               >
-                Add event  ↗
+                Add event ↗
               </button>
             </div>
 
-            <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-[24px] flex flex-col items-start gap-[15px] card-lift">
-              <span className="bg-[#FBF3D5] px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#8F6B0B]">
-                03
-              </span>
-              <h2 className="font-bold text-[22px] text-[#0B1B3A]">Complaints</h2>
-              <p className="text-[14px] text-[#475B7A] flex-1">
+            <div className="obsidian-surface rounded-2xl p-6 flex flex-col items-start gap-4 card-lift">
+              <span className="text-[10px] uppercase tracking-[0.22em] text-[#e3b83e]">Module 03</span>
+              <h2 className="font-serif-editorial text-3xl text-white">Complaints</h2>
+              <p className="text-[13.5px] text-[#8c8c94] font-light flex-1">
                 Review the incoming student complaint queue ({complaints.filter((c) => c.status === 'Pending').length} pending).
               </p>
               <button
                 type="button"
                 onClick={() => onTabChange('complaints')}
-                className="bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[14px] px-[16px] py-[11px] rounded-[9px] transition cursor-pointer"
+                className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer"
               >
-                Open complaint queue  ↗
+                Open complaint queue ↗
               </button>
             </div>
           </div>
 
           {/* Directory Management Banner */}
-          <div className="bg-[#E8EFFA] border border-[#D4E0F2] rounded-[12px] px-[18px] py-[14px] flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <h3 className="font-bold text-[17px] text-[#0B1B3A]">
+          <div className="obsidian-surface rounded-2xl px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="font-serif-editorial text-2xl text-white">
                 Association, executives, programmes &amp; campus map
               </h3>
-              <p className="text-[13px] text-[#475B7A]">
+              <p className="text-[13px] text-[#8c8c94] font-light">
                 Manage {executives.length} executive records, {programmes.length} programmes, association details, and {landmarks.length} map pins.
               </p>
             </div>
             <button
               type="button"
               onClick={() => onTabChange('directory')}
-              className="bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[13px] px-[13px] py-[9px] rounded-[9px] transition cursor-pointer"
+              className="rounded-xl bg-white/[0.06] hover:bg-[#3b82f6]/20 text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer"
             >
-              Manage directory  ↗
+              Manage directory ↗
             </button>
           </div>
 
           {/* Recent Activity */}
-          <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-[24px] space-y-[15px]">
-            <h2 className="font-bold text-[23px] text-[#0B1B3A]">Recent activity</h2>
-            <div className="divide-y divide-[#EEF2F8]">
+          <div className="obsidian-surface rounded-2xl p-6 space-y-4">
+            <h2 className="font-serif-editorial text-3xl text-white">Recent activity</h2>
+            <div className="space-y-2">
               {recentActivity.map((item) => (
-                <div key={item.id} className="py-2.5 flex items-center justify-between gap-4">
-                  <span className="font-semibold text-[14px] text-[#0B1B3A] flex-1 truncate">
-                    {item.title}
-                  </span>
-                  <span className="text-[13px] text-[#475B7A] w-24 shrink-0">{item.type}</span>
+                <div
+                  key={item.id}
+                  className="px-4 py-3 rounded-xl bg-white/[0.03] flex items-center justify-between gap-4"
+                >
+                  <span className="text-[14px] text-white flex-1 truncate">{item.title}</span>
+                  <span className="text-[12px] text-[#8c8c94] w-24 shrink-0">{item.type}</span>
                   <span
-                    className={`px-[10px] py-[4px] rounded-full font-bold text-[11px] shrink-0 ${
-                      item.isGold
-                        ? 'bg-[#FBF3D5] text-[#8F6B0B]'
-                        : 'bg-[#E8EFFA] text-[#0B2D6B]'
+                    className={`text-[10px] uppercase tracking-[0.18em] shrink-0 ${
+                      item.isGold ? 'text-[#e3b83e]' : 'text-[#3b82f6]'
                     }`}
                   >
                     {item.badge}
@@ -520,26 +549,28 @@ export function AdminPage({
       {/* UPLOAD MEMO OR FLYER */}
       {(activeTab === 'upload-memo' || activeTab === 'upload-flyer') && (
         <>
-          <div className="space-y-[7px]">
-            <p className="font-bold text-[12px] text-[#0B2D6B]">ADMIN  /  CAMPUS BULLETIN</p>
-            <h1 className="font-bold text-[40px] sm:text-[51px] leading-[1.1] tracking-[-1.53px] text-[#0B1B3A]">
+          <div className="space-y-3 pb-4">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[#3b82f6]">
+              Admin · Campus Bulletin
+            </p>
+            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
               {activeTab === 'upload-flyer' ? 'Upload a flyer' : 'Upload a memo or flyer'}
             </h1>
-            <p className="text-[16px] text-[#475B7A]">
+            <p className="text-[15px] text-[#8c8c94] font-light">
               {activeTab === 'upload-flyer'
                 ? 'Publish an image flyer directly to the student bulletin.'
                 : 'Add a PDF memo or image flyer to the student bulletin.'}
             </p>
           </div>
 
-          <div className="flex items-center gap-[8px]">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => switchToMemoOrFlyer('memo')}
-              className={`px-[13px] py-[9px] rounded-[9px] text-[13px] font-semibold border cursor-pointer ${
+              className={`px-4 py-2 rounded-xl text-[11px] uppercase tracking-[0.18em] cursor-pointer transition-colors ${
                 activeTab === 'upload-memo'
-                  ? 'bg-[#0B2D6B] text-white border-[#0B2D6B]'
-                  : 'bg-white text-[#0B2D6B] border-[#DCE4F0]'
+                  ? 'bg-[#2563eb] text-white'
+                  : 'bg-white/[0.06] text-[#8c8c94] hover:bg-white/[0.1] hover:text-white'
               }`}
             >
               Memo
@@ -547,45 +578,43 @@ export function AdminPage({
             <button
               type="button"
               onClick={() => switchToMemoOrFlyer('flyer')}
-              className={`px-[13px] py-[9px] rounded-[9px] text-[13px] font-semibold border cursor-pointer ${
+              className={`px-4 py-2 rounded-xl text-[11px] uppercase tracking-[0.18em] cursor-pointer transition-colors ${
                 activeTab === 'upload-flyer'
-                  ? 'bg-[#0B2D6B] text-white border-[#0B2D6B]'
-                  : 'bg-white text-[#0B2D6B] border-[#DCE4F0]'
+                  ? 'bg-[#2563eb] text-white'
+                  : 'bg-white/[0.06] text-[#8c8c94] hover:bg-white/[0.1] hover:text-white'
               }`}
             >
               Flyer
             </button>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-[20px] items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <form
               onSubmit={handlePublishMemo}
-              className="lg:col-span-8 bg-white border border-[#DCE4F0] rounded-[15px] p-[24px] space-y-[15px]"
+              className="lg:col-span-8 obsidian-surface rounded-2xl p-6 sm:p-8 space-y-5"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[12px]">
-                <div className="space-y-[6px]">
-                  <label className="block font-semibold text-[13px] text-[#0B1B3A]">Title *</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Title *</label>
                   <input
                     required
                     value={memoTitle}
                     onChange={(e) => setMemoTitle(e.target.value)}
                     placeholder={
                       activeTab === 'upload-flyer'
-                        ? 'e.g. Campus well-being campaign'
+                        ? 'e.g. Campus wellbeing campaign'
                         : 'e.g. Student town hall notice'
                     }
-                    className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                    className={inputCls}
                   />
                 </div>
 
-                <div className="space-y-[6px]">
-                  <label className="block font-semibold text-[13px] text-[#0B1B3A]">
-                    Content type *
-                  </label>
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Content type *</label>
                   <select
                     value={memoCategory}
                     onChange={(e) => setMemoCategory(e.target.value)}
-                    className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                    className={selectCls}
                   >
                     <option value="Official Memo">Official Memo</option>
                     <option value="Event Flyer">Event Flyer</option>
@@ -596,65 +625,61 @@ export function AdminPage({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-[12px]">
-                <div className="space-y-[6px]">
-                  <label className="block font-semibold text-[13px] text-[#0B1B3A]">
-                    Reference code
-                  </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Reference code</label>
                   <input
                     value={memoRef}
                     onChange={(e) => setMemoRef(e.target.value)}
                     placeholder="RUNSA/GEN/2026/051"
-                    className="w-full px-[13px] py-[10px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                    className={inputCls}
                   />
                 </div>
-                <div className="space-y-[6px]">
-                  <label className="block font-semibold text-[13px] text-[#0B1B3A]">Issued by</label>
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Issued by</label>
                   <input
                     value={memoIssuer}
                     onChange={(e) => setMemoIssuer(e.target.value)}
-                    className="w-full px-[13px] py-[10px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                    className={inputCls}
                   />
                 </div>
-                <div className="space-y-[6px]">
-                  <label className="block font-semibold text-[13px] text-[#0B1B3A]">Date</label>
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Date</label>
                   <input
                     type="date"
                     value={memoDate}
                     onChange={(e) => setMemoDate(e.target.value)}
-                    className="w-full px-[13px] py-[10px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                    className={inputCls}
                   />
                 </div>
               </div>
 
-              <div className="space-y-[6px]">
-                <label className="block font-semibold text-[13px] text-[#0B1B3A]">
-                  Short description *
-                </label>
+              <div className="space-y-1.5">
+                <label className={labelCls}>Short description *</label>
                 <textarea
                   required
                   rows={3}
                   value={memoSummary}
                   onChange={(e) => setMemoSummary(e.target.value)}
                   placeholder="Write a concise summary for students..."
-                  className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                  className={inputCls}
                 />
               </div>
 
-              <label className="bg-[#F5F7FB] border border-[#DCE4F0] hover:border-[#0B2D6B] rounded-[15px] p-[20px] flex items-center justify-between gap-4 cursor-pointer transition">
+              <label className="bg-white/[0.05] hover:bg-white/[0.08] rounded-xl p-5 flex items-center justify-between gap-4 cursor-pointer transition-colors">
                 <div className="flex items-center gap-3">
-                  <FileUp className="w-5 h-5 text-[#0B2D6B]" />
+                  <FileUp className="w-5 h-5 text-[#3b82f6]" />
                   <div>
-                    <div className="font-semibold text-[14px] text-[#0B1B3A]">
+                    <div className="text-[14px] text-white">
                       {memoFile ? `✓ ${memoFile.name}` : 'Select PDF memo or image flyer'}
                     </div>
-                    <div className="text-[12px] text-[#475B7A]">
+                    <div className="text-[12px] text-[#8c8c94] font-light">
                       Supports PDF, PNG, JPG, WEBP, SVG (max 10MB)
                     </div>
                   </div>
                 </div>
-                <span className="bg-white px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#0B2D6B] border border-[#DCE4F0]">
-                  {memoFile ? 'ATTACHED' : 'BROWSE'}
+                <span className="rounded-lg bg-[#e3b83e]/12 px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#e3b83e]">
+                  {memoFile ? 'Attached' : 'Browse'}
                 </span>
                 <input
                   type="file"
@@ -665,12 +690,12 @@ export function AdminPage({
               </label>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <label className="inline-flex items-center gap-2 text-[13px] font-medium text-[#475B7A] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-[12px] text-[#8c8c94] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={memoPinned}
                     onChange={(e) => setMemoPinned(e.target.checked)}
-                    className="accent-[#0B2D6B]"
+                    className="accent-[#3b82f6]"
                   />
                   Pin to top of bulletin
                 </label>
@@ -678,59 +703,66 @@ export function AdminPage({
                 <button
                   type="submit"
                   disabled={publishingMemo}
-                  className="bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[14px] px-[16px] py-[11px] rounded-[9px] transition cursor-pointer"
+                  className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer"
                 >
-                  {publishingMemo ? 'Publishing...' : 'Publish to bulletin  →'}
+                  {publishingMemo ? 'Publishing...' : 'Publish to bulletin →'}
                 </button>
               </div>
             </form>
 
-            <div className="lg:col-span-4 bg-[#E8EFFA] border border-[#D4E0F2] rounded-[15px] p-[24px] space-y-[14px]">
-              <h2 className="font-bold text-[20px] text-[#0B1B3A]">Upload checklist</h2>
-              <p className="text-[14px] text-[#475B7A] leading-[20px]">
+            <div className="lg:col-span-4 obsidian-surface rounded-2xl p-6 space-y-3">
+              <h2 className="font-serif-editorial text-2xl text-white">Upload checklist</h2>
+              <p className="text-[13px] text-[#8c8c94] font-light leading-relaxed">
                 Use a PDF for a memo, or a PNG or JPG for a flyer. Write a short description that tells students what the notice is about.
               </p>
-              <p className="text-[13px] text-[#475B7A] leading-[19px]">
-                Published items appear immediately on the Home page and in the Memos &amp; Flyers bulletin.
+              <p className="text-[13px] text-[#8c8c94] font-light leading-relaxed">
+                Published items appear immediately on the Home hub and in the Memos &amp; Flyers bulletin page.
               </p>
             </div>
           </div>
 
           {/* Existing Memos Management */}
-          <div className="bg-white border border-[#DCE4F0] rounded-[15px] divide-y divide-[#EEF2F8]">
-            <div className="px-6 py-4 font-bold text-[16px] text-[#0B1B3A]">
+          <div className="obsidian-surface rounded-2xl p-6 space-y-3">
+            <div className="font-serif-editorial text-2xl text-white pb-1">
               Published Bulletin Items ({memos.length})
             </div>
-            {memos.map((m) => (
-              <div key={m.id} className="px-6 py-3.5 flex items-center justify-between gap-4">
-                <div>
-                  <div className="font-semibold text-[14px] text-[#0B1B3A]">{m.title}</div>
-                  <div className="text-[12px] text-[#475B7A]">
-                    {m.category} · {m.published_date} {m.file_name ? `· ${m.file_name}` : ''}
+            <div className="space-y-2">
+              {memos.map((m) => (
+                <div
+                  key={m.id}
+                  className="px-4 py-3 rounded-xl bg-white/[0.03] flex items-center justify-between gap-4"
+                >
+                  <div>
+                    <div className="text-[14px] text-white">{m.title}</div>
+                    <div className="text-[12px] text-[#8c8c94] font-light">
+                      {m.category} · {formatDisplayDate(m.published_date)} {m.file_name ? `· ${m.file_name}` : ''}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => api.updateMemo(m.id, { is_pinned: m.is_pinned ? 0 : 1 }).then(loadAll)}
+                      className={`p-2 rounded-lg cursor-pointer transition-colors ${
+                        m.is_pinned
+                          ? 'bg-[#e3b83e]/15 text-[#e3b83e]'
+                          : 'bg-white/[0.05] text-[#8c8c94] hover:bg-white/[0.1] hover:text-white'
+                      }`}
+                      title="Toggle pin"
+                    >
+                      <Pin className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => api.deleteMemo(m.id).then(loadAll)}
+                      className="p-2 rounded-lg bg-white/[0.05] text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
+                      title="Delete"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => api.updateMemo(m.id, { is_pinned: m.is_pinned ? 0 : 1 }).then(loadAll)}
-                    className={`p-1.5 rounded-[8px] cursor-pointer ${
-                      m.is_pinned ? 'bg-[#FBF3D5] text-[#8F6B0B]' : 'text-[#475B7A] hover:bg-[#F5F7FB]'
-                    }`}
-                    title="Toggle pin"
-                  >
-                    <Pin className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => api.deleteMemo(m.id).then(loadAll)}
-                    className="p-1.5 rounded-[8px] text-rose-600 hover:bg-rose-50 cursor-pointer"
-                    title="Delete"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -738,40 +770,40 @@ export function AdminPage({
       {/* ADD EVENT */}
       {activeTab === 'add-event' && (
         <>
-          <div className="space-y-[7px]">
-            <p className="font-bold text-[12px] text-[#0B2D6B]">ADMIN  /  CAMPUS EVENTS</p>
-            <h1 className="font-bold text-[40px] sm:text-[51px] leading-[1.1] tracking-[-1.53px] text-[#0B1B3A]">
+          <div className="space-y-3 pb-4">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[#3b82f6]">
+              Admin · Campus Events
+            </p>
+            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
               Add an event
             </h1>
-            <p className="text-[16px] text-[#475B7A]">
+            <p className="text-[15px] text-[#8c8c94] font-light">
               Create a calendar listing students can view from the hub.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-[20px] items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <form
               onSubmit={handlePublishEvent}
-              className="lg:col-span-8 bg-white border border-[#DCE4F0] rounded-[15px] p-[24px] space-y-[15px]"
+              className="lg:col-span-8 obsidian-surface rounded-2xl p-6 sm:p-8 space-y-5"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[12px]">
-                <div className="space-y-[6px]">
-                  <label className="block font-semibold text-[13px] text-[#0B1B3A]">
-                    Event name *
-                  </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Event name *</label>
                   <input
                     required
                     value={eventTitle}
                     onChange={(e) => setEventTitle(e.target.value)}
                     placeholder="e.g. Student town hall"
-                    className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                    className={inputCls}
                   />
                 </div>
-                <div className="space-y-[6px]">
-                  <label className="block font-semibold text-[13px] text-[#0B1B3A]">Category</label>
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Category</label>
                   <select
                     value={eventCategory}
                     onChange={(e) => setEventCategory(e.target.value)}
-                    className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                    className={selectCls}
                   >
                     <option value="RUNSA Week">RUNSA Week</option>
                     <option value="Career & Tech">Career &amp; Tech</option>
@@ -783,68 +815,62 @@ export function AdminPage({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[12px]">
-                <div className="space-y-[6px]">
-                  <label className="block font-semibold text-[13px] text-[#0B1B3A]">Date *</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Date *</label>
                   <input
                     type="date"
                     required
                     value={eventDate}
                     onChange={(e) => setEventDate(e.target.value)}
-                    className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                    className={inputCls}
                   />
                 </div>
-                <div className="space-y-[6px]">
-                  <label className="block font-semibold text-[13px] text-[#0B1B3A]">
-                    Start time *
-                  </label>
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Start time *</label>
                   <input
                     required
                     value={eventTime}
                     onChange={(e) => setEventTime(e.target.value)}
                     placeholder="4:00 PM"
-                    className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                    className={inputCls}
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[12px]">
-                <div className="space-y-[6px]">
-                  <label className="block font-semibold text-[13px] text-[#0B1B3A]">Venue *</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Venue *</label>
                   <input
                     required
                     value={eventVenue}
                     onChange={(e) => setEventVenue(e.target.value)}
-                    className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                    className={inputCls}
                   />
                 </div>
-                <div className="space-y-[6px]">
-                  <label className="block font-semibold text-[13px] text-[#0B1B3A]">
-                    Organizer
-                  </label>
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Organizer</label>
                   <input
                     value={eventOrganizer}
                     onChange={(e) => setEventOrganizer(e.target.value)}
-                    className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                    className={inputCls}
                   />
                 </div>
               </div>
 
-              <div className="space-y-[6px]">
-                <label className="block font-semibold text-[13px] text-[#0B1B3A]">
-                  Description *
-                </label>
+              <div className="space-y-1.5">
+                <label className={labelCls}>Description *</label>
                 <textarea
                   required
                   rows={3}
                   value={eventDescription}
                   onChange={(e) => setEventDescription(e.target.value)}
                   placeholder="Describe the event, speakers, or agenda..."
-                  className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                  className={inputCls}
                 />
               </div>
 
-              <label className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#0B2D6B] cursor-pointer hover:underline">
+              <label className="inline-flex items-center gap-2 text-[12px] text-[#e3b83e] cursor-pointer hover:text-white transition-colors">
                 <FileUp className="w-4 h-4" />
                 <span>{eventBanner ? eventBanner.name : 'Upload event banner image (optional)'}</span>
                 <input
@@ -859,43 +885,48 @@ export function AdminPage({
                 <button
                   type="submit"
                   disabled={publishingEvent}
-                  className="bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[14px] px-[16px] py-[11px] rounded-[9px] transition cursor-pointer"
+                  className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer"
                 >
-                  {publishingEvent ? 'Publishing...' : 'Publish event  →'}
+                  {publishingEvent ? 'Publishing...' : 'Publish event →'}
                 </button>
               </div>
             </form>
 
-            <div className="lg:col-span-4 bg-[#E8EFFA] border border-[#D4E0F2] rounded-[15px] p-[24px] space-y-[14px]">
-              <h2 className="font-bold text-[20px] text-[#0B1B3A]">Before you publish</h2>
-              <p className="text-[14px] text-[#475B7A] leading-[20px]">
+            <div className="lg:col-span-4 obsidian-surface rounded-2xl p-6 space-y-3">
+              <h2 className="font-serif-editorial text-2xl text-white">Before you publish</h2>
+              <p className="text-[13px] text-[#8c8c94] font-light leading-relaxed">
                 Confirm the date, time and venue. Tell students what to expect and whether they need to register.
               </p>
             </div>
           </div>
 
-          <div className="bg-white border border-[#DCE4F0] rounded-[15px] divide-y divide-[#EEF2F8]">
-            <div className="px-6 py-4 font-bold text-[16px] text-[#0B1B3A]">
+          <div className="obsidian-surface rounded-2xl p-6 space-y-3">
+            <div className="font-serif-editorial text-2xl text-white pb-1">
               Scheduled Campus Events ({events.length})
             </div>
-            {events.map((ev) => (
-              <div key={ev.id} className="px-6 py-3.5 flex items-center justify-between gap-4">
-                <div>
-                  <div className="font-semibold text-[14px] text-[#0B1B3A]">{ev.title}</div>
-                  <div className="text-[12px] text-[#475B7A]">
-                    {ev.event_date} · {ev.start_time} · {ev.venue} · {ev.rsvp_count} RSVPs
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => api.deleteEvent(ev.id).then(loadAll)}
-                  className="p-1.5 rounded-[8px] text-rose-600 hover:bg-rose-50 cursor-pointer"
-                  title="Delete event"
+            <div className="space-y-2">
+              {events.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="px-4 py-3 rounded-xl bg-white/[0.03] flex items-center justify-between gap-4"
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            ))}
+                  <div>
+                    <div className="text-[14px] text-white">{ev.title}</div>
+                    <div className="text-[12px] text-[#8c8c94] font-light">
+                      {formatDisplayDate(ev.event_date)} · {ev.start_time} · {ev.venue} · {ev.rsvp_count} RSVPs
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => api.deleteEvent(ev.id).then(loadAll)}
+                    className="p-2 rounded-lg bg-white/[0.05] text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
+                    title="Delete event"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         </>
       )}
@@ -903,25 +934,27 @@ export function AdminPage({
       {/* MANAGE COMPLAINTS */}
       {activeTab === 'complaints' && (
         <>
-          <div className="space-y-[7px]">
-            <p className="font-bold text-[12px] text-[#0B2D6B]">ADMIN  /  STUDENT SUPPORT</p>
-            <h1 className="font-bold text-[40px] sm:text-[51px] leading-[1.1] tracking-[-1.53px] text-[#0B1B3A]">
+          <div className="space-y-3 pb-4">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[#3b82f6]">
+              Admin · Student Support
+            </p>
+            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
               Complaint queue
             </h1>
-            <p className="text-[16px] text-[#475B7A]">
+            <p className="text-[15px] text-[#8c8c94] font-light">
               Review incoming student concerns, update resolution statuses, and post official responses.
             </p>
           </div>
 
-          <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-[24px] space-y-[15px]">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="font-bold text-[23px] text-[#0B1B3A]">Incoming reports</h2>
-              <span className="bg-[#E8EFFA] px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#0B2D6B]">
-                LIVE QUEUE ({complaints.length})
+          <div className="obsidian-surface rounded-2xl p-6 space-y-5">
+            <div className="flex items-center justify-between gap-4 pb-2">
+              <h2 className="font-serif-editorial text-3xl text-white">Incoming reports</h2>
+              <span className="text-[10px] uppercase tracking-[0.22em] text-[#3b82f6]">
+                Live Queue ({complaints.length})
               </span>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-4">
               {complaints.map((c) => {
                 const edit = complaintEdits[c.id] || {
                   status: c.status,
@@ -930,22 +963,20 @@ export function AdminPage({
                 return (
                   <div
                     key={c.id}
-                    className="bg-[#F5F7FB] border border-[#DCE4F0] rounded-[10px] p-4 space-y-3"
+                    className="bg-white/[0.04] rounded-2xl p-5 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <div className="font-semibold text-[15px] text-[#0B1B3A]">{c.subject}</div>
-                        <div className="text-[12px] text-[#475B7A]">
+                        <div className="font-serif-editorial text-2xl text-white">{c.subject}</div>
+                        <div className="text-[12px] text-[#8c8c94] font-light">
                           {c.tracking_code} · {c.category} · {c.student_name}
                           {c.location ? ` · ${c.location}` : ''}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-3">
                         <span
-                          className={`px-[12px] py-[5px] rounded-full font-bold text-[11px] ${
-                            c.status === 'Pending'
-                              ? 'bg-[#FBF3D5] text-[#8F6B0B]'
-                              : 'bg-white text-[#0B2D6B] border border-[#DCE4F0]'
+                          className={`text-[10px] uppercase tracking-[0.2em] ${
+                            c.status === 'Pending' ? 'text-[#e3b83e]' : 'text-[#3b82f6]'
                           }`}
                         >
                           {c.status}
@@ -953,7 +984,7 @@ export function AdminPage({
                         <button
                           type="button"
                           onClick={() => api.deleteComplaint(c.id).then(loadAll)}
-                          className="p-1.5 rounded-[8px] text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          className="p-2 rounded-lg bg-white/[0.05] text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
                           title="Delete complaint"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -961,7 +992,7 @@ export function AdminPage({
                       </div>
                     </div>
 
-                    <p className="text-[13px] text-[#475B7A] bg-white p-3 rounded-[8px] border border-[#DCE4F0]">
+                    <p className="text-[13px] text-[#8c8c94] font-light bg-white/[0.03] rounded-xl p-3.5">
                       {c.description}
                     </p>
 
@@ -974,7 +1005,7 @@ export function AdminPage({
                             [c.id]: { ...edit, status: e.target.value as Complaint['status'] },
                           }))
                         }
-                        className="md:col-span-3 px-3 py-2 rounded-[8px] bg-white border border-[#DCE4F0] text-[13px] font-semibold"
+                        className="md:col-span-3 px-3 py-2.5 rounded-xl bg-[#0c0f18] text-[12.5px] text-white outline-none"
                       >
                         <option value="Pending">Pending</option>
                         <option value="In Review">In Review</option>
@@ -991,13 +1022,13 @@ export function AdminPage({
                           }))
                         }
                         placeholder="Write official RUNSA response..."
-                        className="md:col-span-7 px-3 py-2 rounded-[8px] bg-white border border-[#DCE4F0] text-[13px]"
+                        className="md:col-span-7 px-3.5 py-2.5 rounded-xl bg-white/[0.06] focus:bg-white/[0.09] text-[12.5px] text-white placeholder-white/35 outline-none transition-colors"
                       />
 
                       <button
                         type="button"
                         onClick={() => handleUpdateComplaint(c.id)}
-                        className="md:col-span-2 py-2 rounded-[8px] bg-[#0B2D6B] hover:bg-[#163F87] text-white text-[13px] font-semibold cursor-pointer"
+                        className="md:col-span-2 py-2.5 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] cursor-pointer transition-colors"
                       >
                         Save
                       </button>
@@ -1013,80 +1044,77 @@ export function AdminPage({
       {/* MANAGE STUDENT DIRECTORY */}
       {activeTab === 'directory' && assoc && (
         <>
-          <div className="space-y-[7px]">
-            <p className="font-bold text-[12px] text-[#0B2D6B]">ADMIN  /  STUDENT DIRECTORY</p>
-            <h1 className="font-bold text-[40px] sm:text-[51px] leading-[1.1] tracking-[-1.53px] text-[#0B1B3A]">
+          <div className="space-y-3 pb-4">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[#3b82f6]">
+              Admin · Student Directory
+            </p>
+            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
               Manage directory content
             </h1>
-            <p className="text-[16px] text-[#475B7A]">
+            <p className="text-[15px] text-[#8c8c94] font-light">
               Update association information, executive records, academic programmes, and campus map pins.
             </p>
           </div>
 
-          {/* 3-Column Figma Directory Forms */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-[16px]">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Association Profile */}
-            <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-[22px] space-y-[13px]">
-              <h2 className="font-bold text-[22px] text-[#0B1B3A]">Association profile</h2>
-              <div className="space-y-1">
-                <label className="block font-semibold text-[12px] text-[#0B1B3A]">
-                  Association name
-                </label>
+            <div className="obsidian-surface rounded-2xl p-6 space-y-4">
+              <h2 className="font-serif-editorial text-2xl text-white">Association profile</h2>
+              <div className="space-y-1.5">
+                <label className={labelCls}>Association name</label>
                 <input
                   value={assoc.name}
                   onChange={(e) => setAssoc({ ...assoc, name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                  className={inputCls}
                 />
               </div>
-              <div className="space-y-1">
-                <label className="block font-semibold text-[12px] text-[#0B1B3A]">
-                  Announcement banner
-                </label>
+              <div className="space-y-1.5">
+                <label className={labelCls}>Announcement banner</label>
                 <input
                   value={assoc.announcement_banner}
                   onChange={(e) => setAssoc({ ...assoc, announcement_banner: e.target.value })}
-                  className="w-full px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                  className={inputCls}
                 />
               </div>
-              <div className="space-y-1">
-                <label className="block font-semibold text-[12px] text-[#0B1B3A]">Summary</label>
+              <div className="space-y-1.5">
+                <label className={labelCls}>Summary</label>
                 <textarea
                   rows={3}
                   value={assoc.about_summary}
                   onChange={(e) => setAssoc({ ...assoc, about_summary: e.target.value })}
-                  className="w-full px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                  className={inputCls}
                 />
               </div>
             </div>
 
             {/* Executive Record */}
-            <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-[22px] space-y-[13px]">
-              <h2 className="font-bold text-[22px] text-[#0B1B3A]">Add executive record</h2>
-              <div className="space-y-1">
-                <label className="block font-semibold text-[12px] text-[#0B1B3A]">Office</label>
+            <div className="obsidian-surface rounded-2xl p-6 space-y-4">
+              <h2 className="font-serif-editorial text-2xl text-white">Add executive record</h2>
+              <div className="space-y-1.5">
+                <label className={labelCls}>Office</label>
                 <input
                   placeholder="e.g. Treasurer"
                   value={execForm.position}
                   onChange={(e) => setExecForm({ ...execForm, position: e.target.value })}
-                  className="w-full px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                  className={inputCls}
                 />
               </div>
-              <div className="space-y-1">
-                <label className="block font-semibold text-[12px] text-[#0B1B3A]">Full name</label>
+              <div className="space-y-1.5">
+                <label className={labelCls}>Full name</label>
                 <input
                   placeholder="Executive full name"
                   value={execForm.full_name}
                   onChange={(e) => setExecForm({ ...execForm, full_name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                  className={inputCls}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <select
                   value={execForm.tenure_type}
                   onChange={(e) =>
                     setExecForm({ ...execForm, tenure_type: e.target.value as 'current' | 'past' })
                   }
-                  className="px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[13px]"
+                  className={selectCls}
                 >
                   <option value="current">Current</option>
                   <option value="past">Past</option>
@@ -1095,50 +1123,48 @@ export function AdminPage({
                   placeholder="2025/2026"
                   value={execForm.session_year}
                   onChange={(e) => setExecForm({ ...execForm, session_year: e.target.value })}
-                  className="px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[13px]"
+                  className={inputCls}
                 />
               </div>
               <input
                 placeholder="Department"
                 value={execForm.department}
                 onChange={(e) => setExecForm({ ...execForm, department: e.target.value })}
-                className="w-full px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[13px]"
+                className={inputCls}
               />
               <input
                 type="file"
                 accept=".png,.jpg,.jpeg,.webp"
                 onChange={(e) => setExecPhoto(e.target.files?.[0] || null)}
-                className="text-[12px] text-[#475B7A]"
+                className="text-[12px] text-[#8c8c94]"
               />
             </div>
 
             {/* Programme Entry */}
-            <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-[22px] space-y-[13px]">
-              <h2 className="font-bold text-[22px] text-[#0B1B3A]">Add programme entry</h2>
-              <div className="space-y-1">
-                <label className="block font-semibold text-[12px] text-[#0B1B3A]">
-                  Programme name
-                </label>
+            <div className="obsidian-surface rounded-2xl p-6 space-y-4">
+              <h2 className="font-serif-editorial text-2xl text-white">Add programme entry</h2>
+              <div className="space-y-1.5">
+                <label className={labelCls}>Programme name</label>
                 <input
                   placeholder="e.g. B.Sc. Data Science"
                   value={progForm.name}
                   onChange={(e) => setProgForm({ ...progForm, name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                  className={inputCls}
                 />
               </div>
-              <div className="space-y-1">
-                <label className="block font-semibold text-[12px] text-[#0B1B3A]">Faculty</label>
+              <div className="space-y-1.5">
+                <label className={labelCls}>Faculty</label>
                 <input
                   value={progForm.faculty}
                   onChange={(e) => setProgForm({ ...progForm, faculty: e.target.value })}
-                  className="w-full px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                  className={inputCls}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <select
                   value={progForm.degree_type}
                   onChange={(e) => setProgForm({ ...progForm, degree_type: e.target.value })}
-                  className="px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[13px]"
+                  className={selectCls}
                 >
                   <option value="Undergraduate">Undergraduate</option>
                   <option value="Postgraduate">Postgraduate</option>
@@ -1147,14 +1173,14 @@ export function AdminPage({
                   placeholder="4 Years"
                   value={progForm.duration}
                   onChange={(e) => setProgForm({ ...progForm, duration: e.target.value })}
-                  className="px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[13px]"
+                  className={inputCls}
                 />
               </div>
               <input
                 placeholder="Short description"
                 value={progForm.description}
                 onChange={(e) => setProgForm({ ...progForm, description: e.target.value })}
-                className="w-full px-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[13px]"
+                className={inputCls}
               />
             </div>
           </div>
@@ -1164,102 +1190,178 @@ export function AdminPage({
             <button
               type="button"
               onClick={handleSaveDirectory}
-              className="bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[13px] px-[15px] py-[10px] rounded-[9px] transition cursor-pointer"
+              className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer"
             >
-              Save directory changes  →
+              Save directory changes →
             </button>
             <button
               type="button"
               onClick={() => onTabChange('overview')}
-              className="bg-white border border-[#DCE4F0] hover:bg-[#F5F7FB] text-[#0B2D6B] font-semibold text-[13px] px-[15px] py-[10px] rounded-[9px] transition cursor-pointer"
+              className="rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer"
             >
               Back to admin
             </button>
           </div>
 
           {/* Existing Executives & Map Pins Quick Manager */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
-            <div className="bg-white border border-[#DCE4F0] rounded-[15px] divide-y divide-[#EEF2F8] max-h-[380px] overflow-y-auto">
-              <div className="px-5 py-3.5 font-bold text-[15px] text-[#0B1B3A] sticky top-0 bg-white border-b border-[#DCE4F0]">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2">
+            <div className="obsidian-surface rounded-2xl max-h-[380px] overflow-y-auto editorial-scroll">
+              <div className="px-5 py-3.5 font-serif-editorial text-2xl text-white sticky top-0 bg-[#090b12]/95">
                 Executives ({executives.length})
               </div>
-              {executives.map((ex) => (
-                <div key={ex.id} className="px-5 py-3 flex items-center justify-between gap-2">
-                  <div>
-                    <div className="font-semibold text-[13px] text-[#0B1B3A]">
-                      {ex.full_name} · <span className="text-[#0B2D6B]">{ex.position}</span>
+              <div className="px-4 pb-4 space-y-2">
+                {executives.map((ex) => (
+                  <div
+                    key={ex.id}
+                    className="px-4 py-3 rounded-xl bg-white/[0.03] flex items-center justify-between gap-2"
+                  >
+                    <div>
+                      <div className="text-[13.5px] text-white">
+                        {ex.full_name} · <span className="text-[#3b82f6]">{ex.position}</span>
+                      </div>
+                      <div className="text-[10.5px] uppercase tracking-[0.14em] text-[#8c8c94]">
+                        {ex.tenure_type} ({ex.session_year})
+                      </div>
                     </div>
-                    <div className="text-[11px] text-[#475B7A]">
-                      {ex.tenure_type.toUpperCase()} ({ex.session_year})
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const fd = new FormData();
+                          fd.append('tenure_type', ex.tenure_type === 'current' ? 'past' : 'current');
+                          api.updateExecutive(ex.id, fd).then(loadAll);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#3b82f6]/12 hover:bg-[#3b82f6]/25 text-[10px] uppercase tracking-[0.14em] text-[#3b82f6] cursor-pointer transition-colors"
+                      >
+                        Mark {ex.tenure_type === 'current' ? 'Past' : 'Current'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => api.deleteExecutive(ex.id).then(loadAll)}
+                        className="p-1.5 rounded-lg bg-white/[0.05] text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const fd = new FormData();
-                        fd.append('tenure_type', ex.tenure_type === 'current' ? 'past' : 'current');
-                        api.updateExecutive(ex.id, fd).then(loadAll);
-                      }}
-                      className="px-2 py-1 rounded bg-[#E8EFFA] text-[#0B2D6B] text-[11px] font-semibold cursor-pointer"
-                    >
-                      Mark {ex.tenure_type === 'current' ? 'Past' : 'Current'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => api.deleteExecutive(ex.id).then(loadAll)}
-                      className="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
 
-            <div className="bg-white border border-[#DCE4F0] rounded-[15px] divide-y divide-[#EEF2F8] max-h-[380px] overflow-y-auto">
-              <div className="px-5 py-3.5 font-bold text-[15px] text-[#0B1B3A] sticky top-0 bg-white border-b border-[#DCE4F0] flex items-center justify-between">
+            <div className="obsidian-surface rounded-2xl max-h-[380px] overflow-y-auto editorial-scroll">
+              <div className="px-5 py-3.5 font-serif-editorial text-2xl text-white sticky top-0 bg-[#090b12]/95 flex items-center justify-between">
                 <span>OpenStreetMap Pins ({landmarks.length})</span>
-                <Plus className="w-4 h-4 text-[#0B2D6B]" />
+                <Plus className="w-4 h-4 text-[#3b82f6]" />
               </div>
-              <div className="p-4 bg-[#F5F7FB] grid grid-cols-2 gap-2">
+              <div className="p-4 bg-white/[0.03] grid grid-cols-2 gap-2.5 mx-4 mb-3 rounded-xl">
                 <input
                   placeholder="New landmark name"
                   value={landmarkForm.name}
                   onChange={(e) => setLandmarkForm({ ...landmarkForm, name: e.target.value })}
-                  className="col-span-2 px-3 py-1.5 rounded-[7px] bg-white border border-[#DCE4F0] text-[12px]"
+                  className="col-span-2 px-3 py-2 rounded-xl bg-white/[0.06] text-[12px] text-white outline-none"
                 />
                 <input
                   placeholder="Lat (7.6812)"
                   value={landmarkForm.latitude}
                   onChange={(e) => setLandmarkForm({ ...landmarkForm, latitude: e.target.value })}
-                  className="px-3 py-1.5 rounded-[7px] bg-white border border-[#DCE4F0] text-[12px]"
+                  className="px-3 py-2 rounded-xl bg-white/[0.06] text-[12px] text-white outline-none"
                 />
                 <input
                   placeholder="Lng (4.4583)"
                   value={landmarkForm.longitude}
                   onChange={(e) => setLandmarkForm({ ...landmarkForm, longitude: e.target.value })}
-                  className="px-3 py-1.5 rounded-[7px] bg-white border border-[#DCE4F0] text-[12px]"
+                  className="px-3 py-2 rounded-xl bg-white/[0.06] text-[12px] text-white outline-none"
                 />
                 <input
                   placeholder="Short description"
                   value={landmarkForm.description}
                   onChange={(e) => setLandmarkForm({ ...landmarkForm, description: e.target.value })}
-                  className="col-span-2 px-3 py-1.5 rounded-[7px] bg-white border border-[#DCE4F0] text-[12px]"
+                  className="col-span-2 px-3 py-2 rounded-xl bg-white/[0.06] text-[12px] text-white outline-none"
                 />
               </div>
-              {landmarks.map((lm) => (
-                <div key={lm.id} className="px-5 py-2.5 flex items-center justify-between gap-2">
-                  <div>
-                    <div className="font-semibold text-[13px] text-[#0B1B3A]">{lm.name}</div>
-                    <div className="text-[11px] text-[#475B7A]">
-                      {lm.category} · {lm.latitude}, {lm.longitude}
+              <div className="px-4 pb-4 space-y-2">
+                {landmarks.map((lm) => (
+                  <div
+                    key={lm.id}
+                    className="px-4 py-3 rounded-xl bg-white/[0.03] flex items-center justify-between gap-2"
+                  >
+                    <div>
+                      <div className="text-[13px] text-white">{lm.name}</div>
+                      <div className="text-[11px] text-[#8c8c94] font-light">
+                        {lm.category} · {lm.latitude}, {lm.longitude}
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => api.deleteLandmark(lm.id).then(loadAll)}
+                      className="p-1.5 rounded-lg bg-white/[0.05] text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Campus Gallery Quick Manager */}
+          <div className="obsidian-surface rounded-2xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-serif-editorial text-2xl text-white">
+                Campus gallery ({galleryItems.length})
+              </h2>
+              <Link
+                to="/gallery"
+                className="text-[11px] uppercase tracking-[0.16em] text-[#3b82f6] hover:text-white transition-colors"
+              >
+                Open gallery ↗
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <input
+                placeholder="Photo title"
+                value={galleryForm.title}
+                onChange={(e) => setGalleryForm({ ...galleryForm, title: e.target.value })}
+                className={inputCls}
+              />
+              <select
+                value={galleryForm.category}
+                onChange={(e) => setGalleryForm({ ...galleryForm, category: e.target.value })}
+                className={selectCls}
+              >
+                <option value="Campus Life">Campus Life</option>
+                <option value="RUNSA Week">RUNSA Week</option>
+                <option value="Leadership">Leadership</option>
+                <option value="Sports">Sports</option>
+                <option value="Academics & Research">Academics &amp; Research</option>
+              </select>
+              <input
+                placeholder="Short caption"
+                value={galleryForm.caption}
+                onChange={(e) => setGalleryForm({ ...galleryForm, caption: e.target.value })}
+                className={inputCls}
+              />
+              <input
+                type="file"
+                accept=".png,.jpg,.jpeg,.webp"
+                onChange={(e) => setGalleryImage(e.target.files?.[0] || null)}
+                className="text-[12px] text-[#8c8c94] self-center"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {galleryItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="px-4 py-3 rounded-xl bg-white/[0.03] flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[13px] text-white truncate">{item.title}</div>
+                    <div className="text-[11px] text-[#8c8c94] truncate">{item.category}</div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => api.deleteLandmark(lm.id).then(loadAll)}
-                    className="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                    onClick={() => api.deleteGalleryItem(item.id).then(loadAll)}
+                    className="p-1.5 rounded-lg bg-white/[0.05] text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -1273,42 +1375,46 @@ export function AdminPage({
       {/* PUBLICATION CONFIRMATION */}
       {activeTab === 'confirmation' && (
         <>
-          <div className="space-y-[7px]">
-            <p className="font-bold text-[12px] text-[#0B2D6B]">ADMIN  /  CONFIRMATION</p>
-            <h1 className="font-bold text-[40px] sm:text-[51px] leading-[1.1] tracking-[-1.53px] text-[#0B1B3A]">
+          <div className="space-y-3 pb-4">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[#3b82f6]">
+              Admin · Confirmation
+            </p>
+            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
               Publication complete
             </h1>
-            <p className="text-[16px] text-[#475B7A]">
+            <p className="text-[15px] text-[#8c8c94] font-light">
               Your updates have been saved to the RUNSA portal database.
             </p>
           </div>
 
-          <div className="bg-[#E8EFFA] border border-[#D4E0F2] rounded-[15px] p-[24px] sm:p-8 space-y-[15px]">
-            <span className="inline-block bg-white px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#0B2D6B]">
-              ✓  PUBLISHED
+          <div className="obsidian-surface rounded-2xl p-7 sm:p-9 space-y-5">
+            <span className="text-[10px] uppercase tracking-[0.22em] text-[#e3b83e] block">
+              ✓ Published
             </span>
 
-            <h2 className="font-bold text-[28px] text-[#0B1B3A]">{confirmMessage.title}</h2>
+            <h2 className="font-serif-editorial text-3xl sm:text-4xl text-white">
+              {confirmMessage.title}
+            </h2>
 
-            <p className="text-[16px] text-[#475B7A]">{confirmMessage.detail}</p>
+            <p className="text-[15px] text-[#8c8c94] font-light">{confirmMessage.detail}</p>
 
-            <div className="flex flex-wrap gap-[10px] pt-1">
+            <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 to="/memos"
-                className="bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[14px] px-[16px] py-[11px] rounded-[9px] transition"
+                className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors"
               >
-                View bulletin  ↗
+                View bulletin ↗
               </Link>
               <Link
                 to="/events"
-                className="bg-white border border-[#DCE4F0] hover:bg-[#F5F7FB] text-[#0B2D6B] font-semibold text-[14px] px-[16px] py-[11px] rounded-[9px] transition"
+                className="rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors"
               >
-                View events  ↗
+                View events ↗
               </Link>
               <button
                 type="button"
                 onClick={() => onTabChange('overview')}
-                className="bg-white border border-[#DCE4F0] hover:bg-[#F5F7FB] text-[#0B2D6B] font-semibold text-[14px] px-[16px] py-[11px] rounded-[9px] transition cursor-pointer"
+                className="rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer"
               >
                 Back to admin
               </button>

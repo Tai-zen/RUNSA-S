@@ -11,15 +11,15 @@ export function MapPage() {
   }, []);
 
   return (
-    <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[72px] py-[44px] space-y-[20px] animate-page-enter">
-      <div className="space-y-[8px]">
-        <p className="font-bold text-[12px] leading-[17px] text-[#0B2D6B] tracking-wide">
-          CAMPUS  /  EDE, OSUN STATE
+    <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-6 animate-fade-in">
+      <div className="space-y-2">
+        <p className="text-[10.5px] uppercase tracking-[0.22em] text-[#e3b83e]">
+          Campus · Ede, Osun State
         </p>
-        <h1 className="font-bold text-[40px] sm:text-[54px] leading-[1.1] tracking-[-1.62px] text-[#0B1B3A]">
+        <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-white">
           Find our campus
         </h1>
-        <p className="text-[16px] leading-[23px] text-[#475B7A]">
+        <p className="text-[15px] text-white/75 font-light">
           Explore Redeemer’s University, Ede on OpenStreetMap and inspect key campus landmarks.
         </p>
       </div>

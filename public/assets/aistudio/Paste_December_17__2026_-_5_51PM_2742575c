@@ -1,0 +1,2984 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="lounge">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>RUNSA Executive Council — 3D Spatial Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & THEMES
+       ========================================================================== */
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+
+      /* Theme: Warm Lounge (Default - Inspired by Athens Explorer interior) */
+      --bg-base: #14110f;
+      --bg-gradient: radial-gradient(circle at 12% 38%, rgba(128, 152, 184, 0.24) 0%, transparent 45%),
+                     radial-gradient(circle at 86% 62%, rgba(235, 168, 92, 0.28) 0%, transparent 48%),
+                     radial-gradient(circle at 50% 18%, rgba(92, 68, 52, 0.22) 0%, transparent 55%),
+                     linear-gradient(145deg, #1b1613 0%, #120f0d 48%, #1c140e 100%);
+      --table-glow: radial-gradient(ellipse at 50% 0%, rgba(215, 168, 118, 0.22) 0%, rgba(120, 88, 62, 0.12) 40%, transparent 72%);
+      --accent-glow: rgba(242, 184, 114, 0.18);
+
+      /* Glassmorphism Chrome */
+      --glass-bg: rgba(28, 28, 32, 0.42);
+      --glass-bg-hover: rgba(44, 44, 50, 0.56);
+      --glass-bg-strong: rgba(20, 20, 24, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --glass-border-subtle: rgba(255, 255, 255, 0.12);
+      --glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.28);
+      --glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 4px 16px rgba(0, 0, 0, 0.35);
+
+      /* Typography */
+      --text-primary: rgba(255, 255, 255, 0.96);
+      --text-secondary: rgba(255, 255, 255, 0.72);
+      --text-muted: rgba(255, 255, 255, 0.48);
+
+      /* Card Dimensions (Responsive) */
+      --card-w: 340px;
+      --card-h: 475px;
+      --card-radius: 28px;
+    }
+
+    [data-theme="obsidian"] {
+      --bg-base: #090a0d;
+      --bg-gradient: radial-gradient(circle at 18% 25%, rgba(100, 125, 165, 0.18) 0%, transparent 45%),
+                     radial-gradient(circle at 82% 75%, rgba(130, 140, 175, 0.14) 0%, transparent 48%),
+                     linear-gradient(160deg, #0d0f14 0%, #07080b 55%, #0f1118 100%);
+      --table-glow: radial-gradient(ellipse at 50% 0%, rgba(145, 165, 205, 0.16) 0%, rgba(65, 78, 108, 0.08) 42%, transparent 72%);
+      --accent-glow: rgba(140, 175, 255, 0.14);
+    }
+
+    [data-theme="dusk"] {
+      --bg-base: #131018;
+      --bg-gradient: radial-gradient(circle at 15% 42%, rgba(114, 138, 214, 0.28) 0%, transparent 46%),
+                     radial-gradient(circle at 85% 55%, rgba(214, 118, 152, 0.24) 0%, transparent 46%),
+                     radial-gradient(circle at 50% 10%, rgba(84, 62, 118, 0.25) 0%, transparent 55%),
+                     linear-gradient(155deg, #161224 0%, #0e0b14 52%, #1d121d 100%);
+      --table-glow: radial-gradient(ellipse at 50% 0%, rgba(196, 132, 186, 0.2) 0%, rgba(92, 74, 138, 0.12) 42%, transparent 72%);
+      --accent-glow: rgba(212, 144, 198, 0.16);
+    }
+
+    /* Compact Density Mode */
+    body.compact-mode {
+      --card-w: 300px;
+      --card-h: 425px;
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE LAYOUT
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      background: none;
+      border: none;
+      outline: none;
+    }
+
+    /* ==========================================================================
+       3. AMBIENT ARCHITECTURAL BACKDROP
+       ========================================================================== */
+    .ambient-stage {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-gradient);
+      z-index: 0;
+      overflow: hidden;
+      transition: background 0.6s ease;
+    }
+
+    /* Architectural depth pillars (subtle lounge shelving / window frame bokeh) */
+    .ambient-arch-left {
+      position: absolute;
+      left: -6%;
+      top: 0;
+      width: 28%;
+      height: 100%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0%, transparent 100%);
+      border-right: 1px solid rgba(255, 255, 255, 0.04);
+      pointer-events: none;
+    }
+
+    .ambient-arch-right {
+      position: absolute;
+      right: -4%;
+      top: 12%;
+      width: 26%;
+      height: 75%;
+      background: radial-gradient(circle at 70% 58%, rgba(255, 198, 128, 0.16) 0%, transparent 62%);
+      border-left: 1px solid rgba(255, 255, 255, 0.04);
+      pointer-events: none;
+    }
+
+    /* Pointer-reactive spotlight */
+    .pointer-light {
+      position: absolute;
+      width: 680px;
+      height: 680px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 65%);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      will-change: left, top;
+    }
+
+    /* Reflective tabletop grounding surface beneath 3D fan */
+    .tabletop-reflection {
+      position: absolute;
+      left: 50%;
+      bottom: -80px;
+      transform: translateX(-50%);
+      width: min(1100px, 118vw);
+      height: 290px;
+      border-radius: 50%;
+      background: var(--table-glow);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 -20px 80px rgba(0, 0, 0, 0.45);
+      filter: blur(2px);
+      pointer-events: none;
+    }
+
+    .tabletop-reflection::after {
+      content: '';
+      position: absolute;
+      inset: 18px 80px 0;
+      border-radius: 50%;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.05) 0%, transparent 65%);
+    }
+
+    /* Film grain texture for architectural polish */
+    .noise-overlay {
+      position: fixed;
+      inset: 0;
+      opacity: 0.035;
+      pointer-events: none;
+      z-index: 1;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+
+    /* ==========================================================================
+       4. SHARED GLASSMORPHISM SURFACES
+       ========================================================================== */
+    .glass-surface {
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), var(--glass-shadow);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      color: var(--text-secondary);
+      transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+      position: relative;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn.active {
+      color: #ff6b81;
+      background: rgba(255, 107, 129, 0.16);
+    }
+
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke-width: 1.85;
+    }
+
+    /* ==========================================================================
+       5. APP CHROME: TOP BAR, LEFT PILL, BOTTOM NAV
+       ========================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 16px 22px;
+    }
+
+    /* Top Floating Browser-Style Pill */
+    .top-bar-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      z-index: 30;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      max-width: min(760px, 96vw);
+      width: auto;
+      transition: all 0.25s ease;
+    }
+
+    .top-divider {
+      width: 1px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.16);
+      margin: 0 4px;
+    }
+
+    .top-center-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 4px 12px;
+      min-width: 240px;
+      height: 34px;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .top-center-bar:focus-within {
+      background: rgba(0, 0, 0, 0.36);
+      border-color: rgba(255, 255, 255, 0.32);
+    }
+
+    .density-btn {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-secondary);
+      padding: 2px 5px;
+      border-radius: 6px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .density-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-primary);
+    }
+
+    .title-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-width: 130px;
+    }
+
+    .title-badge-icon {
+      width: 13px;
+      height: 13px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .council-title-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      width: 165px;
+      letter-spacing: 0.01em;
+    }
+
+    .council-title-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    /* Inline search dropdown */
+    .search-results-dropdown {
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      width: min(360px, 90vw);
+      max-height: 290px;
+      overflow-y: auto;
+      border-radius: 20px;
+      padding: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 40;
+    }
+
+    .search-results-dropdown.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .search-result-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 12px;
+      text-align: left;
+      transition: background 0.15s ease;
+    }
+
+    .search-result-item:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .search-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Theme switcher pill in top right */
+    .theme-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: max(12px, calc(50% - 360px));
+      border-radius: 16px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 45;
+    }
+
+    .theme-menu.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .theme-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .theme-option:hover, .theme-option.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-primary);
+    }
+
+    .theme-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    /* Left Floating Vertical Tool Pill */
+    .left-tool-pill {
+      position: fixed;
+      left: 22px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 7px;
+      border-radius: 999px;
+      z-index: 25;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .left-tool-pill .icon-btn {
+      width: 36px;
+      height: 36px;
+    }
+
+    /* Tooltip for left pill icons */
+    .left-tool-pill .icon-btn::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: calc(100% + 12px);
+      top: 50%;
+      transform: translateY(-50%) translateX(-4px);
+      background: rgba(18, 18, 22, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .left-tool-pill .icon-btn:hover::after {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    @keyframes heartPulse {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.32); }
+      100% { transform: scale(1); }
+    }
+
+    .heart-pulse {
+      animation: heartPulse 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ==========================================================================
+       6. 3D SPATIAL SCROLL CAROUSEL STAGE
+       ========================================================================== */
+    .stage-viewport {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1700px;
+      perspective-origin: 50% 48%;
+      overflow: visible;
+      cursor: grab;
+      touch-action: pan-y;
+    }
+
+    .stage-viewport.dragging {
+      cursor: grabbing;
+    }
+
+    .carousel-3d-track {
+      position: relative;
+      width: var(--card-w);
+      height: var(--card-h);
+      transform-style: preserve-3d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Individual 3D Spatial Card */
+    .exec-card {
+      position: absolute;
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      transform-style: preserve-3d;
+      will-change: transform, opacity, filter;
+      background: #1a181c;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.58),
+        0 8px 24px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.36);
+      cursor: pointer;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .exec-card.is-active {
+      border-color: rgba(255, 255, 255, 0.44);
+      box-shadow:
+        0 36px 90px rgba(0, 0, 0, 0.68),
+        0 10px 30px rgba(0, 0, 0, 0.4),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    }
+
+    /* Drag-over photo drop zone */
+    .exec-card.drag-over::before {
+      content: 'Drop portrait photo';
+      position: absolute;
+      inset: 10px;
+      border-radius: calc(var(--card-radius) - 8px);
+      border: 2px dashed rgba(255, 255, 255, 0.85);
+      background: rgba(15, 18, 28, 0.68);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    /* Specular glass sheen overlay that shifts with mouse tilt on active card */
+    .card-specular {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 20%), rgba(255, 255, 255, 0.22) 0%, transparent 55%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      mix-blend-mode: overlay;
+    }
+
+    .exec-card.is-active:hover .card-specular {
+      opacity: 1;
+    }
+
+    /* Portrait Image / Editorial Placeholder Art */
+    .card-media {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      display: block;
+    }
+
+    .editorial-placeholder {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .editorial-placeholder .ep-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(40px);
+      opacity: 0.72;
+    }
+
+    .editorial-placeholder .ep-arch {
+      position: absolute;
+      width: 72%;
+      height: 68%;
+      top: 10%;
+      border-radius: 999px 999px 12px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 18%;
+    }
+
+    .editorial-placeholder .ep-monogram {
+      font-family: var(--font-display);
+      font-size: 62px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      line-height: 1;
+    }
+
+    .editorial-placeholder .ep-silhouette {
+      position: absolute;
+      bottom: 24%;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+    }
+
+    /* Dark gradient + lower frosted blur panel */
+    .card-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.28) 0%,
+        rgba(0, 0, 0, 0.0) 24%,
+        rgba(0, 0, 0, 0.12) 52%,
+        rgba(12, 12, 15, 0.72) 72%,
+        rgba(10, 10, 13, 0.92) 100%
+      );
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Favorite badge indicator on card */
+    .card-fav-badge {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(255, 107, 129, 0.28);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 130, 150, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ff6b81;
+      z-index: 14;
+      opacity: 0;
+      transform: scale(0.7);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .exec-card.is-favorite .card-fav-badge {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Top controls inside ACTIVE center card */
+    .card-top-controls {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      right: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 15;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .exec-card:not(.is-active) .card-top-controls {
+      opacity: 0;
+    }
+
+    .btn-expand-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 15px;
+      border-radius: 999px;
+      background: rgba(24, 24, 28, 0.48);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-expand-pill:hover {
+      background: rgba(45, 45, 52, 0.72);
+      transform: translateY(-1px);
+    }
+
+    .btn-card-more {
+      pointer-events: auto;
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(24, 24, 28, 0.48);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      transition: background 0.2s ease;
+    }
+
+    .btn-card-more:hover {
+      background: rgba(45, 45, 52, 0.75);
+    }
+
+    /* Card More Context Menu */
+    .card-context-menu {
+      position: absolute;
+      top: 52px;
+      right: 15px;
+      width: 175px;
+      border-radius: 16px;
+      padding: 6px;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px) scale(0.96);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .card-context-menu.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .ctx-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+      text-align: left;
+      transition: background 0.15s ease;
+    }
+
+    .ctx-item:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .ctx-item.danger {
+      color: #ff7b89;
+    }
+
+    .ctx-item.danger:hover {
+      background: rgba(255, 92, 114, 0.18);
+    }
+
+    /* Lower Frosted Info Panel */
+    .card-info-active {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 20px 20px 18px;
+      z-index: 10;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      mask-image: linear-gradient(to bottom, transparent 0%, black 22%, black 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 22%, black 100%);
+      background: linear-gradient(180deg, rgba(16, 16, 20, 0) 0%, rgba(16, 16, 20, 0.56) 28%, rgba(14, 14, 18, 0.84) 100%);
+      transition: opacity 0.25s ease;
+    }
+
+    .exec-card:not(.is-active) .card-info-active {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .card-name-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .card-exec-name {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-index-counter {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-role-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255, 224, 178, 0.94);
+      margin-bottom: 7px;
+      letter-spacing: 0.01em;
+    }
+
+    .card-bio-snippet {
+      font-size: 12.25px;
+      line-height: 1.48;
+      color: rgba(255, 255, 255, 0.78);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .card-footer-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .card-footer-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-footer-line svg {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      opacity: 0.78;
+    }
+
+    /* Minimal Flanking Card Caption */
+    .card-info-flank {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 18px;
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .exec-card:not(.is-active) .card-info-flank {
+      opacity: 1;
+    }
+
+    .flank-name {
+      font-family: var(--font-display);
+      font-size: 16.5px;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .flank-role {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.75);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ==========================================================================
+       7. BOTTOM FLOATING NAVIGATION PILL & PAGINATION DOTS
+       ========================================================================== */
+    .bottom-chrome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      z-index: 25;
+      width: 100%;
+    }
+
+    .scroll-hint-pill {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(20, 20, 24, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      pointer-events: none;
+    }
+
+    .scroll-hint-pill.hidden {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .bottom-nav-pill {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      min-width: min(370px, 92vw);
+      max-width: 94vw;
+    }
+
+    .bottom-nav-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .bottom-nav-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+
+    .bottom-nav-text {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .bottom-nav-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bottom-nav-subtitle {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    /* Pagination Dots */
+    .pagination-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .page-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.32);
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+      cursor: pointer;
+    }
+
+    .page-dot:hover {
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .page-dot.active {
+      width: 22px;
+      background: #ffffff;
+    }
+
+    /* Presentation Mode */
+    body.presentation-mode .top-bar-wrap,
+    body.presentation-mode .left-tool-pill,
+    body.presentation-mode .scroll-hint-pill {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .exit-presentation-btn {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      z-index: 60;
+      display: none;
+    }
+
+    body.presentation-mode .exit-presentation-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ==========================================================================
+       8. MODALS (EXPAND, EDIT/ADD, GRID, EXPORT/IMPORT)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 8, 12, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 780px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 28px;
+      background: rgba(24, 24, 29, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 36px 90px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transform: translateY(16px) scale(0.97);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+
+    .modal-backdrop.open .modal-sheet {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-sheet.narrow {
+      max-width: 540px;
+    }
+
+    .modal-sheet.wide {
+      max-width: 920px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .modal-body {
+      padding: 22px;
+    }
+
+    /* Expand View Layout */
+    .expand-layout {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 24px;
+    }
+
+    .expand-portrait-wrap {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      aspect-ratio: 3 / 4;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #141418;
+    }
+
+    .expand-portrait-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+
+    .btn-change-photo-overlay {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(18, 18, 22, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.2s ease;
+    }
+
+    .btn-change-photo-overlay:hover {
+      background: rgba(40, 40, 48, 0.9);
+    }
+
+    .expand-details {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .role-pill-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 212, 148, 0.14);
+      border: 1px solid rgba(255, 212, 148, 0.34);
+      color: #ffdfb0;
+      font-size: 12px;
+      font-weight: 600;
+      width: fit-content;
+    }
+
+    .expand-name {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-top: 8px;
+    }
+
+    .expand-meta-row {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .expand-bio {
+      font-size: 13.5px;
+      line-height: 1.62;
+      color: rgba(255, 255, 255, 0.85);
+      margin-top: 12px;
+    }
+
+    .expand-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-top: 14px;
+      margin-bottom: 6px;
+    }
+
+    .expand-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .expand-list li {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.82);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .expand-list li::before {
+      content: '•';
+      color: #ffdfb0;
+      font-weight: bold;
+    }
+
+    .contact-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .contact-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 12px;
+      color: var(--text-primary);
+      text-decoration: none;
+      transition: background 0.18s ease;
+    }
+
+    .contact-chip:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .expand-footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #111114;
+      font-size: 13px;
+      font-weight: 600;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .btn-danger {
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(255, 92, 114, 0.16);
+      border: 1px solid rgba(255, 92, 114, 0.35);
+      color: #ff8e9c;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .btn-danger:hover {
+      background: rgba(255, 92, 114, 0.28);
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      border-color: rgba(255, 255, 255, 0.45);
+      background: rgba(0, 0, 0, 0.45);
+    }
+
+    .form-textarea {
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .form-photo-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+    }
+
+    .form-photo-preview {
+      width: 64px;
+      height: 80px;
+      border-radius: 12px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #141418;
+    }
+
+    .form-photo-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Grid Overview Modal */
+    .exec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-card {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      aspect-ratio: 3 / 4;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+      transition: transform 0.22s ease, border-color 0.22s ease;
+      background: #15151a;
+    }
+
+    .grid-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+
+    .grid-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+    }
+
+    .grid-card-info {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 36px 12px 12px;
+      background: linear-gradient(180deg, transparent 0%, rgba(10, 10, 14, 0.9) 100%);
+    }
+
+    .grid-card-name {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .grid-card-role {
+      font-size: 11.5px;
+      color: #ffdfb0;
+      margin-top: 2px;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(22, 22, 28, 0.88);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       9. RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 820px) {
+      :root {
+        --card-w: 292px;
+        --card-h: 416px;
+        --card-radius: 24px;
+      }
+
+      .left-tool-pill {
+        display: none;
+      }
+
+      .expand-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .expand-portrait-wrap {
+        max-width: 240px;
+        margin: 0 auto;
+        width: 100%;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      :root {
+        --card-w: 266px;
+        --card-h: 382px;
+      }
+
+      .top-center-bar {
+        min-width: 150px;
+        padding: 4px 8px;
+      }
+
+      .council-title-input {
+        width: 112px;
+        font-size: 12px;
+      }
+
+      .top-bar {
+        padding: 4px 6px;
+        gap: 2px;
+      }
+
+      .icon-btn {
+        width: 30px;
+        height: 30px;
+      }
+
+      .top-divider {
+        margin: 0 2px;
+      }
+
+      .card-exec-name {
+        font-size: 19px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden file input for quick portrait uploads -->
+  <input type="file" id="quickFileInput" accept="image/*" hidden>
+
+  <!-- Ambient Architectural Backdrop -->
+  <div class="ambient-stage">
+    <div class="ambient-arch-left"></div>
+    <div class="ambient-arch-right"></div>
+    <div class="pointer-light" id="pointerLight"></div>
+    <div class="tabletop-reflection"></div>
+  </div>
+  <div class="noise-overlay"></div>
+
+  <!-- Exit Presentation Mode Button -->
+  <button class="exit-presentation-btn glass-surface" id="exitPresentationBtn" title="Exit Presentation Mode">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+    Exit Fullscreen
+  </button>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+
+    <!-- Top Floating Browser-Style Glass Bar -->
+    <header class="top-bar-wrap">
+      <div class="top-bar glass-surface">
+        <button class="icon-btn" id="btnGridOverview" title="All Executives Grid">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        </button>
+        <button class="icon-btn" id="btnTopPrev" title="Previous Executive">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button class="icon-btn" id="btnTopNext" title="Next Executive">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+
+        <div class="top-divider"></div>
+
+        <div class="top-center-bar">
+          <button class="density-btn" id="btnDensity" title="Toggle Compact/Comfortable">aA</button>
+          <div class="title-area">
+            <svg class="title-badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="text" class="council-title-input" id="councilTitleInput" value="RUNSA Executive Council" aria-label="Council Title" placeholder="Council Title">
+          </div>
+          <button class="icon-btn" id="btnSearchToggle" style="width:26px;height:26px;" title="Search Executives">
+            <svg style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+          </button>
+        </div>
+
+        <div class="top-divider"></div>
+
+        <button class="icon-btn" id="btnAddExec" title="Add Executive">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="icon-btn" id="btnExportModal" title="Export / Import Data">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        </button>
+        <button class="icon-btn" id="btnThemeToggle" title="Switch Backdrop Theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button class="icon-btn" id="btnPresentation" title="Presentation Mode">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        </button>
+      </div>
+
+      <!-- Inline Search Dropdown -->
+      <div class="search-results-dropdown glass-surface" id="searchDropdown"></div>
+
+      <!-- Theme Switcher Dropdown -->
+      <div class="theme-menu glass-surface" id="themeMenu">
+        <button class="theme-option active" data-theme-choice="lounge">
+          <span class="theme-dot" style="background:#d99a5b;"></span> Warm Lounge
+        </button>
+        <button class="theme-option" data-theme-choice="obsidian">
+          <span class="theme-dot" style="background:#5b719e;"></span> Obsidian Studio
+        </button>
+        <button class="theme-option" data-theme-choice="dusk">
+          <span class="theme-dot" style="background:#b06ea8;"></span> Campus Dusk
+        </button>
+      </div>
+    </header>
+
+    <!-- Left Floating Vertical Tool Pill -->
+    <aside class="left-tool-pill glass-surface" aria-label="Quick Actions">
+      <button class="icon-btn" id="leftUploadBtn" data-tooltip="Upload Portrait">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+      </button>
+      <button class="icon-btn" id="leftFavBtn" data-tooltip="Highlight Executive">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </button>
+      <button class="icon-btn" id="leftEditBtn" data-tooltip="Edit Profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </button>
+    </aside>
+
+    <!-- 3D Spatial Scroll Carousel Stage -->
+    <main class="stage-viewport" id="stageViewport">
+      <div class="carousel-3d-track" id="carouselTrack"></div>
+    </main>
+
+    <!-- Bottom Navigation Pill & Pagination Dots -->
+    <footer class="bottom-chrome">
+      <div class="scroll-hint-pill" id="scrollHintPill">Scroll, drag, or use arrow keys to explore</div>
+
+      <div class="bottom-nav-pill glass-surface">
+        <button class="icon-btn" id="btnBottomPrev" title="Previous">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+
+        <div class="bottom-nav-avatar" id="bottomNavAvatar" title="Expand Profile"></div>
+
+        <div class="bottom-nav-text" id="bottomNavText" title="Expand Profile">
+          <div class="bottom-nav-title" id="bottomNavTitle">RUNSA Executives</div>
+          <div class="bottom-nav-subtitle" id="bottomNavSubtitle">Assistant General Secretary</div>
+        </div>
+
+        <button class="icon-btn" id="btnBottomFav" title="Highlight">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
+
+        <button class="icon-btn" id="btnBottomNext" title="Next">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <div class="pagination-dots" id="paginationDots"></div>
+    </footer>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 1: EXPANDED EXECUTIVE PROFILE
+       ======================================================================== -->
+  <div class="modal-backdrop" id="expandModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <span class="modal-title">Executive Profile</span>
+        <button class="icon-btn" data-close-modal="expandModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="expandModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: ADD / EDIT EXECUTIVE
+       ======================================================================== -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-sheet narrow">
+      <div class="modal-header">
+        <span class="modal-title" id="editModalTitle">Edit Executive</span>
+        <button class="icon-btn" data-close-modal="editModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="execForm" class="form-grid">
+          <div class="form-group full">
+            <div class="form-photo-row">
+              <div class="form-photo-preview" id="formPhotoPreview"></div>
+              <div style="flex:1;">
+                <div style="font-size:13px;font-weight:600;">Portrait Photo</div>
+                <div style="font-size:11.5px;color:var(--text-secondary);margin:2px 0 8px;">Automatically compressed & saved locally.</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" style="padding:6px 12px;font-size:12px;" id="formUploadPhotoBtn">Upload Image</button>
+                  <button type="button" class="btn-secondary" style="padding:6px 12px;font-size:12px;" id="formClearPhotoBtn">Use Artwork</button>
+                </div>
+                <input type="file" id="formFileInput" accept="image/*" hidden>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="fName">Full Name</label>
+            <input class="form-input" id="fName" required placeholder="e.g., Taiwo Inioluwa Ojo">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fRole">Official Role</label>
+            <input class="form-input" id="fRole" required placeholder="e.g., General Secretary">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fUnit">Office / Unit & Level</label>
+            <input class="form-input" id="fUnit" placeholder="e.g., RUNSA Secretariat • 300L CS">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fTenure">Session / Tenure</label>
+            <input class="form-input" id="fTenure" placeholder="e.g., 2026/2027 Session">
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="fBio">Biography / Mandate</label>
+            <textarea class="form-textarea" id="fBio" placeholder="Brief summary of responsibilities and vision..."></textarea>
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="fInitiatives">Key Initiatives (one per line)</label>
+            <textarea class="form-textarea" id="fInitiatives" placeholder="Digital records modernization&#10;Transparent meeting minutes"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fEmail">Email</label>
+            <input class="form-input" id="fEmail" type="email" placeholder="name@example.edu">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fPhone">Phone / Contact</label>
+            <input class="form-input" id="fPhone" placeholder="+234 ...">
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="fHandle">Social Handle (X / Instagram / LinkedIn)</label>
+            <input class="form-input" id="fHandle" placeholder="@handle">
+          </div>
+
+          <div class="form-group full" style="display:flex;flex-direction:row;justify-content:space-between;align-items:center;margin-top:6px;">
+            <button type="button" class="btn-danger" id="formDeleteBtn">Delete</button>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn-secondary" data-close-modal="editModal">Cancel</button>
+              <button type="submit" class="btn-primary">Save Executive</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: ALL EXECUTIVES GRID OVERVIEW
+       ======================================================================== -->
+  <div class="modal-backdrop" id="gridModal">
+    <div class="modal-sheet wide">
+      <div class="modal-header">
+        <span class="modal-title">Executive Roster Overview</span>
+        <button class="icon-btn" data-close-modal="gridModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="exec-grid" id="execGridContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 4: EXPORT / IMPORT JSON CONFIG
+       ======================================================================== -->
+  <div class="modal-backdrop" id="exportModal">
+    <div class="modal-sheet narrow">
+      <div class="modal-header">
+        <span class="modal-title">Save, Export & Restore</span>
+        <button class="icon-btn" data-close-modal="exportModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:16px;">
+        <p style="font-size:13px;color:var(--text-secondary);line-height:1.5;">
+          All edits and uploaded portraits are saved automatically in your browser. Export a JSON backup to transfer your showcase to another device.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn-primary" id="btnDownloadJson">Download JSON Backup</button>
+          <button class="btn-secondary" id="btnImportJsonTrigger">Import JSON Backup</button>
+          <input type="file" id="importJsonInput" accept="application/json" hidden>
+        </div>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:12.5px;color:var(--text-secondary);">Restore original 7 council slots</span>
+          <button class="btn-danger" id="btnResetDefaults">Reset to Defaults</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ==========================================================================
+       1. INITIAL STATE & EDITORIAL DEFAULT DATA
+       ========================================================================== */
+    const STORAGE_KEY = 'runsa_3d_exec_showcase_v1';
+
+    const PALETTES = [
+      { bg: 'linear-gradient(155deg, #3b2a22 0%, #7d4e2d 48%, #221712 100%)', orb1: '#f0b26c', orb2: '#5e3824' }, // Warm Dusk Amber
+      { bg: 'linear-gradient(155deg, #1d2d3f 0%, #3d5d80 48%, #101924 100%)', orb1: '#8ab4e6', orb2: '#2d4666' }, // Slate Blue
+      { bg: 'linear-gradient(155deg, #3c3026 0%, #8c6b4d 48%, #1c1510 100%)', orb1: '#e6c293', orb2: '#5c412c' }, // Bronze Marble
+      { bg: 'linear-gradient(155deg, #4b2620 0%, #9b4b39 48%, #21100d 100%)', orb1: '#f09475', orb2: '#6b2e21' }, // Terracotta
+      { bg: 'linear-gradient(155deg, #213630 0%, #487366 48%, #101c18 100%)', orb1: '#95ccb9', orb2: '#2b4f44' }, // Sage Glass
+      { bg: 'linear-gradient(155deg, #332038 0%, #6d3f73 48%, #170e1a 100%)', orb1: '#d198db', orb2: '#4d2754' }, // Deep Plum
+      { bg: 'linear-gradient(155deg, #163742 0%, #2b6f80 48%, #0b1c22 100%)', orb1: '#7fd1e6', orb2: '#1a4957' }  // Aegean Teal
+    ];
+
+    const DEFAULT_EXECUTIVES = [
+      {
+        id: 'exec-1',
+        name: 'Executive Name',
+        role: 'President',
+        unit: 'Office of the President • Ready to Customize',
+        tenure: '2026/2027 Session',
+        bio: 'Placeholder slot ready to customize with the President’s portrait, bio, and key initiatives for the academic session.',
+        initiatives: ['Strategic student advocacy & representation', 'Inter-faculty council leadership'],
+        email: '',
+        phone: '',
+        handle: '',
+        photo: '',
+        favorite: false,
+        paletteIndex: 0
+      },
+      {
+        id: 'exec-2',
+        name: 'Executive Name',
+        role: 'Vice President',
+        unit: 'Office of the Vice President • Ready to Customize',
+        tenure: '2026/2027 Session',
+        bio: 'Placeholder slot ready to customize with the Vice President’s portrait, bio, and academic welfare priorities.',
+        initiatives: ['Academic support & mentorship programs', 'Campus coordination & committees'],
+        email: '',
+        phone: '',
+        handle: '',
+        photo: '',
+        favorite: false,
+        paletteIndex: 1
+      },
+      {
+        id: 'exec-3',
+        name: 'Ojiwusi Emmanuel',
+        role: 'General Secretary',
+        unit: 'RUNSA Secretariat • Official Records',
+        tenure: '2026/2027 Session',
+        bio: 'Coordinating official council communications, secretariat documentation, and transparent administrative records across the association.',
+        initiatives: ['Official correspondence & memo archiving', 'Executive & congress meeting minutes', 'Inter-departmental secretariat synergy'],
+        email: '',
+        phone: '',
+        handle: '',
+        photo: '',
+        favorite: false,
+        paletteIndex: 2
+      },
+      {
+        id: 'exec-4',
+        name: 'Taiwo Inioluwa Ojo',
+        role: 'Assistant General Secretary',
+        unit: 'RUNSA Secretariat • 300L Computer Science',
+        tenure: '2026/2027 Session',
+        bio: 'Supporting digital archives, structured meeting records, and transparent student correspondence for the executive council.',
+        initiatives: ['Digital secretariat archive & indexing', 'Real-time council documentation workflow', 'Student correspondence & feedback tracking'],
+        email: '',
+        phone: '',
+        handle: '',
+        photo: '',
+        favorite: true,
+        paletteIndex: 3
+      },
+      {
+        id: 'exec-5',
+        name: 'Executive Name',
+        role: 'Financial Secretary',
+        unit: 'Office of the Financial Secretary • Ready to Customize',
+        tenure: '2026/2027 Session',
+        bio: 'Placeholder slot ready to customize with the Financial Secretary’s portrait, budget reporting goals, and contact info.',
+        initiatives: ['Transparent dues & expenditure tracking', 'Quarterly financial accountability reports'],
+        email: '',
+        phone: '',
+        handle: '',
+        photo: '',
+        favorite: false,
+        paletteIndex: 4
+      },
+      {
+        id: 'exec-6',
+        name: 'Executive Name',
+        role: 'Public Relations Officer',
+        unit: 'Media & Publicity • Ready to Customize',
+        tenure: '2026/2027 Session',
+        bio: 'Placeholder slot ready to customize with the PRO’s portrait, publicity initiatives, and official media channels.',
+        initiatives: ['Student press releases & bulletins', 'Digital brand & social outreach'],
+        email: '',
+        phone: '',
+        handle: '',
+        photo: '',
+        favorite: false,
+        paletteIndex: 5
+      },
+      {
+        id: 'exec-7',
+        name: 'Executive Name',
+        role: 'Welfare Director',
+        unit: 'Student Welfare • Ready to Customize',
+        tenure: '2026/2027 Session',
+        bio: 'Placeholder slot ready to customize with the Welfare Director’s portrait, campus life mandate, and support contacts.',
+        initiatives: ['Hostel & campus amenities advocacy', 'Student health & wellbeing drives'],
+        email: '',
+        phone: '',
+        handle: '',
+        photo: '',
+        favorite: false,
+        paletteIndex: 6
+      }
+    ];
+
+    let state = {
+      councilTitle: 'RUNSA Executive Council',
+      theme: 'lounge',
+      compact: false,
+      executives: []
+    };
+
+    // Physics Carousel State (continuous floating-point)
+    let currentPos = 3;
+    let targetPos = 3;
+    let velocity = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartPos = 3;
+    let dragLastX = 0;
+    let dragLastTime = 0;
+    let pointerMoved = false;
+    let hasInteracted = false;
+    let activeCardIndex = 3;
+    let editingIndex = null;
+    let tempFormPhoto = '';
+    let uploadTargetIndex = null;
+
+    // DOM References
+    const carouselTrack = document.getElementById('carouselTrack');
+    const stageViewport = document.getElementById('stageViewport');
+    const paginationDots = document.getElementById('paginationDots');
+    const scrollHintPill = document.getElementById('scrollHintPill');
+    const councilTitleInput = document.getElementById('councilTitleInput');
+    const pointerLight = document.getElementById('pointerLight');
+    const quickFileInput = document.getElementById('quickFileInput');
+    const toastEl = document.getElementById('toast');
+
+    /* ==========================================================================
+       2. HELPERS (XSS ESCAPE, INITIALS, IMAGE COMPRESSION, TOAST)
+       ========================================================================== */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getInitials(name, role) {
+      const clean = (name || '').trim();
+      if (!clean || clean.toLowerCase() === 'executive name') {
+        return (role || 'EX').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      }
+      const parts = clean.split(/\s+/);
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    function dismissScrollHint() {
+      if (!hasInteracted) {
+        hasInteracted = true;
+        scrollHintPill.classList.add('hidden');
+      }
+    }
+
+    function compressImageFile(file, maxW = 720, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read file'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image'));
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const w = Math.round(img.width * scale);
+            const h = Math.round(img.height * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            let dataUrl = canvas.toDataURL('image/webp', quality);
+            if (!dataUrl.startsWith('data:image/webp')) {
+              dataUrl = canvas.toDataURL('image/jpeg', quality);
+            }
+            resolve(dataUrl);
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function buildEditorialPlaceholderHtml(exec, idx) {
+      const p = PALETTES[(exec.paletteIndex ?? idx) % PALETTES.length];
+      const initials = escapeHtml(getInitials(exec.name, exec.role));
+      return `
+        <div class="editorial-placeholder" style="background:${p.bg};">
+          <div class="ep-orb" style="width:240px;height:240px;top:-40px;right:-40px;background:${p.orb1};"></div>
+          <div class="ep-orb" style="width:220px;height:220px;bottom:60px;left:-50px;background:${p.orb2};"></div>
+          <div class="ep-arch">
+            <span class="ep-monogram">${initials}</span>
+          </div>
+          <div class="ep-silhouette"></div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       3. STORAGE PERSISTENCE
+       ========================================================================== */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.executives) && parsed.executives.length > 0) {
+            state = {
+              councilTitle: parsed.councilTitle || 'RUNSA Executive Council',
+              theme: parsed.theme || 'lounge',
+              compact: Boolean(parsed.compact),
+              executives: parsed.executives
+            };
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load saved state:', err);
+      }
+      state.executives = JSON.parse(JSON.stringify(DEFAULT_EXECUTIVES));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast('Storage full — try smaller images or export JSON');
+      }
+    }
+
+    /* ==========================================================================
+       4. RENDERING: CAROUSEL CARDS, DOTS, BOTTOM NAV
+       ========================================================================== */
+    function applyPreferences() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.body.classList.toggle('compact-mode', state.compact);
+      councilTitleInput.value = state.councilTitle;
+      document.querySelectorAll('.theme-option').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.themeChoice === state.theme);
+      });
+    }
+
+    function renderCarousel() {
+      const total = state.executives.length;
+      carouselTrack.innerHTML = '';
+
+      state.executives.forEach((exec, idx) => {
+        const card = document.createElement('article');
+        card.className = 'exec-card' + (exec.favorite ? ' is-favorite' : '');
+        card.dataset.index = idx;
+
+        const mediaHtml = exec.photo
+          ? `<img src="${escapeHtml(exec.photo)}" alt="${escapeHtml(exec.name)}" draggable="false">`
+          : buildEditorialPlaceholderHtml(exec, idx);
+
+        card.innerHTML = `
+          <div class="card-media">${mediaHtml}</div>
+          <div class="card-scrim"></div>
+          <div class="card-specular"></div>
+
+          <div class="card-fav-badge" title="Highlighted Executive">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </div>
+
+          <div class="card-top-controls">
+            <button class="btn-expand-pill" data-action="expand" data-idx="${idx}">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+              Expand
+            </button>
+            <button class="btn-card-more" data-action="menu" data-idx="${idx}" title="Options">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+            </button>
+          </div>
+
+          <div class="card-context-menu glass-surface" id="ctxMenu-${idx}">
+            <button class="ctx-item" data-action="upload" data-idx="${idx}">Upload Photo</button>
+            <button class="ctx-item" data-action="edit" data-idx="${idx}">Edit Details</button>
+            <button class="ctx-item" data-action="move-left" data-idx="${idx}">Move Left</button>
+            <button class="ctx-item" data-action="move-right" data-idx="${idx}">Move Right</button>
+            <button class="ctx-item danger" data-action="delete" data-idx="${idx}">Delete Slot</button>
+          </div>
+
+          <div class="card-info-active">
+            <div class="card-name-row">
+              <h2 class="card-exec-name">${escapeHtml(exec.name)}</h2>
+              <span class="card-index-counter">${idx + 1} / ${total}</span>
+            </div>
+            <div class="card-role-text">${escapeHtml(exec.role)}</div>
+            <p class="card-bio-snippet">${escapeHtml(exec.bio || 'Tap Expand or Edit Details to add a biography and key responsibilities.')}</p>
+            <div class="card-footer-meta">
+              <div class="card-footer-line">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>${escapeHtml(exec.unit || 'RUNSA Executive Council')}</span>
+              </div>
+              <div class="card-footer-line">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>${escapeHtml(exec.tenure || '2026/2027 Session')}${exec.handle ? ' • ' + escapeHtml(exec.handle) : ''}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-info-flank">
+            <div class="flank-name">${escapeHtml(exec.name)}</div>
+            <div class="flank-role">${escapeHtml(exec.role)}</div>
+          </div>
+        `;
+
+        // Drag-and-drop photo upload directly onto any card
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          card.classList.add('drag-over');
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          const file = e.dataTransfer?.files?.[0];
+          if (file && file.type.startsWith('image/')) {
+            await handleCardImageUpload(idx, file);
+          }
+        });
+
+        // Subtle mouse-move 3D tilt & specular sheen on active card
+        card.addEventListener('mousemove', (e) => {
+          if (idx !== activeCardIndex) return;
+          const rect = card.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width;
+          const y = (e.clientY - rect.top) / rect.height;
+          card.style.setProperty('--glare-x', `${Math.round(x * 100)}%`);
+          card.style.setProperty('--glare-y', `${Math.round(y * 100)}%`);
+        });
+
+        // Card clicks (focus flanking card or trigger inner buttons)
+        card.addEventListener('click', (e) => {
+          if (pointerMoved) return;
+          const actionBtn = e.target.closest('[data-action]');
+          if (actionBtn) {
+            e.stopPropagation();
+            handleCardAction(actionBtn.dataset.action, Number(actionBtn.dataset.idx));
+            return;
+          }
+          closeAllContextMenus();
+          if (idx !== activeCardIndex) {
+            dismissScrollHint();
+            goToIndex(idx);
+          }
+        });
+
+        carouselTrack.appendChild(card);
+      });
+
+      renderPaginationDots();
+      updateBottomNav();
+    }
+
+    function renderPaginationDots() {
+      paginationDots.innerHTML = '';
+      state.executives.forEach((_, idx) => {
+        const dot = document.createElement('button');
+        dot.className = 'page-dot' + (idx === activeCardIndex ? ' active' : '');
+        dot.setAttribute('aria-label', `Go to executive ${idx + 1}`);
+        dot.addEventListener('click', () => {
+          dismissScrollHint();
+          goToIndex(idx);
+        });
+        paginationDots.appendChild(dot);
+      });
+    }
+
+    function updateBottomNav() {
+      const exec = state.executives[activeCardIndex];
+      if (!exec) return;
+
+      const avatar = document.getElementById('bottomNavAvatar');
+      if (exec.photo) {
+        avatar.innerHTML = `<img src="${escapeHtml(exec.photo)}" alt="${escapeHtml(exec.name)}">`;
+        avatar.style.background = 'transparent';
+      } else {
+        const p = PALETTES[(exec.paletteIndex ?? activeCardIndex) % PALETTES.length];
+        avatar.innerHTML = escapeHtml(getInitials(exec.name, exec.role));
+        avatar.style.background = p.bg;
+      }
+
+      document.getElementById('bottomNavTitle').textContent = exec.name;
+      document.getElementById('bottomNavSubtitle').textContent = `${exec.role} • ${exec.tenure || '2026/2027'}`;
+
+      const isFav = Boolean(exec.favorite);
+      document.getElementById('leftFavBtn').classList.toggle('active', isFav);
+      document.getElementById('btnBottomFav').classList.toggle('active', isFav);
+
+      // Update dot active state
+      const dots = paginationDots.querySelectorAll('.page-dot');
+      dots.forEach((d, i) => d.classList.toggle('active', i === activeCardIndex));
+    }
+
+    function closeAllContextMenus() {
+      document.querySelectorAll('.card-context-menu.open').forEach(m => m.classList.remove('open'));
+    }
+
+    /* ==========================================================================
+       5. 3D CONTINUOUS PHYSICS LOOP (REQUESTANIMATIONFRAME)
+       ========================================================================== */
+    function goToIndex(idx) {
+      const max = state.executives.length - 1;
+      targetPos = Math.max(0, Math.min(max, idx));
+    }
+
+    function updateCarousel3D() {
+      const cards = carouselTrack.querySelectorAll('.exec-card');
+      const vw = window.innerWidth;
+      const spreadFactor = vw < 560 ? 158 : vw < 860 ? 200 : 242;
+
+      cards.forEach((card, i) => {
+        const d = i - currentPos; // signed continuous distance
+        const absD = Math.abs(d);
+
+        if (absD > 3.8) {
+          card.style.opacity = '0';
+          card.style.pointerEvents = 'none';
+          return;
+        }
+
+        // Non-linear X spread so flanking cards fan gracefully
+        const sign = d < 0 ? -1 : 1;
+        const x = sign * (Math.pow(absD, 0.86) * spreadFactor);
+
+        // Progressive depth recession into Z space
+        const z = absD < 0.01 ? 40 : (40 - absD * 165 - Math.pow(absD, 1.3) * 35);
+
+        // Inward Y rotation like visionOS curved gallery
+        const rotateY = Math.max(-48, Math.min(48, -d * 28));
+
+        // Scale, opacity, and soft depth-of-field blur
+        const scale = Math.max(0.68, 1 - absD * 0.105);
+        const opacity = absD > 3.0 ? Math.max(0, 1 - (absD - 3.0) / 0.8) : Math.max(0.28, 1 - absD * 0.22);
+        const blur = absD < 0.25 ? 0 : Math.min(3.5, (absD - 0.25) * 0.9);
+        const zIndex = Math.round(100 - absD * 15);
+
+        card.style.transform = `translate3d(${x.toFixed(2)}px, 0px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(3);
+        card.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : 'none';
+        card.style.zIndex = zIndex;
+        card.style.pointerEvents = 'auto';
+
+        const isCenter = i === activeCardIndex && absD < 0.42;
+        card.classList.toggle('is-active', isCenter);
+      });
+    }
+
+    function animateLoop() {
+      if (!isDragging) {
+        // Spring snap smoothly toward targetPos
+        const force = (targetPos - currentPos) * 0.11;
+        velocity = (velocity + force) * 0.72;
+        currentPos += velocity;
+        if (Math.abs(targetPos - currentPos) < 0.001 && Math.abs(velocity) < 0.001) {
+          currentPos = targetPos;
+          velocity = 0;
+        }
+      }
+
+      const max = Math.max(0, state.executives.length - 1);
+      const nearest = Math.max(0, Math.min(max, Math.round(currentPos)));
+      if (nearest !== activeCardIndex) {
+        activeCardIndex = nearest;
+        closeAllContextMenus();
+        updateBottomNav();
+      }
+
+      updateCarousel3D();
+      requestAnimationFrame(animateLoop);
+    }
+
+    /* ==========================================================================
+       6. TRAVERSAL CONTROLS (WHEEL, DRAG, TOUCH, KEYBOARD)
+       ========================================================================== */
+    let wheelSnapTimer = null;
+    stageViewport.addEventListener('wheel', (e) => {
+      if (document.querySelector('.modal-backdrop.open')) return;
+      e.preventDefault();
+      dismissScrollHint();
+      closeAllContextMenus();
+
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      const max = state.executives.length - 1;
+      targetPos = Math.max(0, Math.min(max, targetPos + delta * 0.0042));
+
+      clearTimeout(wheelSnapTimer);
+      wheelSnapTimer = setTimeout(() => {
+        targetPos = Math.round(targetPos);
+      }, 140);
+    }, { passive: false });
+
+    function onDragStart(clientX) {
+      isDragging = true;
+      pointerMoved = false;
+      dragStartX = clientX;
+      dragLastX = clientX;
+      dragStartPos = currentPos;
+      dragLastTime = performance.now();
+      stageViewport.classList.add('dragging');
+    }
+
+    function onDragMove(clientX) {
+      if (!isDragging) return;
+      const dx = clientX - dragStartX;
+      if (Math.abs(dx) > 6) {
+        pointerMoved = true;
+        dismissScrollHint();
+        closeAllContextMenus();
+      }
+      const max = state.executives.length - 1;
+      const sensitivity = window.innerWidth < 600 ? 190 : 250;
+      const nextPos = dragStartPos - dx / sensitivity;
+      // Soft rubber-band clamp at ends
+      if (nextPos < 0) currentPos = nextPos * 0.25;
+      else if (nextPos > max) currentPos = max + (nextPos - max) * 0.25;
+      else currentPos = nextPos;
+
+      const now = performance.now();
+      const dt = Math.max(1, now - dragLastTime);
+      velocity = -(clientX - dragLastX) / (sensitivity * (dt / 16));
+      dragLastX = clientX;
+      dragLastTime = now;
+    }
+
+    function onDragEnd() {
+      if (!isDragging) return;
+      isDragging = false;
+      stageViewport.classList.remove('dragging');
+      const max = state.executives.length - 1;
+      const momentumTarget = currentPos + velocity * 3.8;
+      targetPos = Math.max(0, Math.min(max, Math.round(momentumTarget)));
+    }
+
+    stageViewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button') || e.target.closest('.card-context-menu')) return;
+      onDragStart(e.clientX);
+    });
+    window.addEventListener('mousemove', (e) => {
+      // Ambient pointer-reactive light
+      pointerLight.style.left = `${e.clientX}px`;
+      pointerLight.style.top = `${e.clientY}px`;
+      onDragMove(e.clientX);
+    });
+    window.addEventListener('mouseup', onDragEnd);
+
+    stageViewport.addEventListener('touchstart', (e) => {
+      if (e.target.closest('button')) return;
+      onDragStart(e.touches[0].clientX);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!isDragging) return;
+      onDragMove(e.touches[0].clientX);
+    }, { passive: true });
+    window.addEventListener('touchend', onDragEnd);
+
+    // Keyboard navigation
+    window.addEventListener('keydown', (e) => {
+      const modalOpen = document.querySelector('.modal-backdrop.open');
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+        document.body.classList.remove('presentation-mode');
+        closeAllContextMenus();
+        return;
+      }
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || modalOpen) return;
+
+      if (e.key === 'ArrowLeft') {
+        dismissScrollHint();
+        goToIndex(activeCardIndex - 1);
+      } else if (e.key === 'ArrowRight') {
+        dismissScrollHint();
+        goToIndex(activeCardIndex + 1);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openExpandModal(activeCardIndex);
+      }
+    });
+
+    /* ==========================================================================
+       7. CARD ACTIONS & MODALS
+       ========================================================================== */
+    function handleCardAction(action, idx) {
+      if (action === 'expand') {
+        openExpandModal(idx);
+      } else if (action === 'menu') {
+        const menu = document.getElementById(`ctxMenu-${idx}`);
+        const isOpen = menu.classList.contains('open');
+        closeAllContextMenus();
+        if (!isOpen) menu.classList.add('open');
+      } else if (action === 'upload') {
+        closeAllContextMenus();
+        uploadTargetIndex = idx;
+        quickFileInput.click();
+      } else if (action === 'edit') {
+        closeAllContextMenus();
+        openEditModal(idx);
+      } else if (action === 'move-left') {
+        closeAllContextMenus();
+        if (idx > 0) {
+          const temp = state.executives[idx - 1];
+          state.executives[idx - 1] = state.executives[idx];
+          state.executives[idx] = temp;
+          saveState();
+          renderCarousel();
+          goToIndex(idx - 1);
+          showToast('Moved executive left');
+        }
+      } else if (action === 'move-right') {
+        closeAllContextMenus();
+        if (idx < state.executives.length - 1) {
+          const temp = state.executives[idx + 1];
+          state.executives[idx + 1] = state.executives[idx];
+          state.executives[idx] = temp;
+          saveState();
+          renderCarousel();
+          goToIndex(idx + 1);
+          showToast('Moved executive right');
+        }
+      } else if (action === 'delete') {
+        closeAllContextMenus();
+        deleteExecutive(idx);
+      }
+    }
+
+    async function handleCardImageUpload(idx, file) {
+      try {
+        const dataUrl = await compressImageFile(file);
+        state.executives[idx].photo = dataUrl;
+        saveState();
+        renderCarousel();
+        showToast('Portrait updated');
+        if (document.getElementById('expandModal').classList.contains('open')) {
+          openExpandModal(idx);
+        }
+      } catch (err) {
+        showToast('Failed to process image');
+      }
+    }
+
+    function toggleFavoriteActive() {
+      const exec = state.executives[activeCardIndex];
+      if (!exec) return;
+      exec.favorite = !exec.favorite;
+      saveState();
+
+      const card = carouselTrack.querySelector(`.exec-card[data-index="${activeCardIndex}"]`);
+      if (card) card.classList.toggle('is-favorite', exec.favorite);
+      updateBottomNav();
+
+      const btn1 = document.getElementById('leftFavBtn');
+      const btn2 = document.getElementById('btnBottomFav');
+      btn1.classList.remove('heart-pulse');
+      btn2.classList.remove('heart-pulse');
+      void btn1.offsetWidth;
+      btn1.classList.add('heart-pulse');
+      btn2.classList.add('heart-pulse');
+
+      showToast(exec.favorite ? `Highlighted ${exec.name}` : `Removed highlight`);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    // EXPAND MODAL
+    function openExpandModal(idx) {
+      const exec = state.executives[idx];
+      if (!exec) return;
+      const body = document.getElementById('expandModalBody');
+
+      const portraitHtml = exec.photo
+        ? `<img src="${escapeHtml(exec.photo)}" alt="${escapeHtml(exec.name)}">`
+        : buildEditorialPlaceholderHtml(exec, idx);
+
+      const initiativesHtml = (exec.initiatives || []).filter(Boolean).length
+        ? `<div class="expand-section-label">Key Initiatives & Responsibilities</div>
+           <ul class="expand-list">${exec.initiatives.filter(Boolean).map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+        : '';
+
+      const contacts = [];
+      if (exec.email) contacts.push(`<a class="contact-chip" href="mailto:${escapeHtml(exec.email)}">${escapeHtml(exec.email)}</a>`);
+      if (exec.phone) contacts.push(`<a class="contact-chip" href="tel:${escapeHtml(exec.phone)}">${escapeHtml(exec.phone)}</a>`);
+      if (exec.handle) contacts.push(`<span class="contact-chip">${escapeHtml(exec.handle)}</span>`);
+
+      const contactHtml = contacts.length
+        ? `<div class="expand-section-label">Contact</div><div class="contact-chips">${contacts.join('')}</div>`
+        : '';
+
+      body.innerHTML = `
+        <div class="expand-layout">
+          <div class="expand-portrait-wrap">
+            ${portraitHtml}
+            <button class="btn-change-photo-overlay" id="expandChangePhotoBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Change Photo
+            </button>
+          </div>
+
+          <div class="expand-details">
+            <div>
+              <span class="role-pill-badge">${escapeHtml(exec.role)}</span>
+              <h2 class="expand-name">${escapeHtml(exec.name)}</h2>
+              <div class="expand-meta-row">
+                <span>${escapeHtml(exec.unit || 'RUNSA Executive Council')}</span>
+                <span>•</span>
+                <span>${escapeHtml(exec.tenure || '2026/2027 Session')}</span>
+              </div>
+              <p class="expand-bio">${escapeHtml(exec.bio || 'No biography added yet. Click Edit Profile to update this executive slot.')}</p>
+              ${initiativesHtml}
+              ${contactHtml}
+            </div>
+
+            <div class="expand-footer-actions">
+              <div style="display:flex;gap:8px;">
+                <button class="btn-secondary" id="expandPrevBtn">Previous</button>
+                <button class="btn-secondary" id="expandNextBtn">Next</button>
+              </div>
+              <button class="btn-primary" id="expandEditBtn">Edit Profile</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('expandChangePhotoBtn').onclick = () => {
+        uploadTargetIndex = idx;
+        quickFileInput.click();
+      };
+      document.getElementById('expandPrevBtn').onclick = () => {
+        const nextIdx = (idx - 1 + state.executives.length) % state.executives.length;
+        goToIndex(nextIdx);
+        openExpandModal(nextIdx);
+      };
+      document.getElementById('expandNextBtn').onclick = () => {
+        const nextIdx = (idx + 1) % state.executives.length;
+        goToIndex(nextIdx);
+        openExpandModal(nextIdx);
+      };
+      document.getElementById('expandEditBtn').onclick = () => {
+        closeModal('expandModal');
+        openEditModal(idx);
+      };
+
+      openModal('expandModal');
+    }
+
+    // ADD / EDIT MODAL
+    function updateFormPhotoPreview(idxHint = 0) {
+      const box = document.getElementById('formPhotoPreview');
+      if (tempFormPhoto) {
+        box.innerHTML = `<img src="${escapeHtml(tempFormPhoto)}" alt="Preview">`;
+      } else {
+        const p = PALETTES[idxHint % PALETTES.length];
+        box.innerHTML = `<div style="width:100%;height:100%;background:${p.bg};display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">${escapeHtml(getInitials(document.getElementById('fName').value, document.getElementById('fRole').value))}</div>`;
+      }
+    }
+
+    function openEditModal(idx = null) {
+      editingIndex = idx;
+      const isNew = idx === null;
+      document.getElementById('editModalTitle').textContent = isNew ? 'Add Executive' : 'Edit Executive';
+      document.getElementById('formDeleteBtn').style.visibility = isNew ? 'hidden' : 'visible';
+
+      if (isNew) {
+        document.getElementById('fName').value = '';
+        document.getElementById('fRole').value = '';
+        document.getElementById('fUnit').value = 'RUNSA Executive Council';
+        document.getElementById('fTenure').value = '2026/2027 Session';
+        document.getElementById('fBio').value = '';
+        document.getElementById('fInitiatives').value = '';
+        document.getElementById('fEmail').value = '';
+        document.getElementById('fPhone').value = '';
+        document.getElementById('fHandle').value = '';
+        tempFormPhoto = '';
+        updateFormPhotoPreview(state.executives.length);
+      } else {
+        const exec = state.executives[idx];
+        document.getElementById('fName').value = exec.name || '';
+        document.getElementById('fRole').value = exec.role || '';
+        document.getElementById('fUnit').value = exec.unit || '';
+        document.getElementById('fTenure').value = exec.tenure || '';
+        document.getElementById('fBio').value = exec.bio || '';
+        document.getElementById('fInitiatives').value = (exec.initiatives || []).join('\n');
+        document.getElementById('fEmail').value = exec.email || '';
+        document.getElementById('fPhone').value = exec.phone || '';
+        document.getElementById('fHandle').value = exec.handle || '';
+        tempFormPhoto = exec.photo || '';
+        updateFormPhotoPreview(exec.paletteIndex ?? idx);
+      }
+
+      openModal('editModal');
+    }
+
+    function deleteExecutive(idx) {
+      if (state.executives.length <= 1) {
+        showToast('At least one executive card is required');
+        return;
+      }
+      state.executives.splice(idx, 1);
+      const max = state.executives.length - 1;
+      activeCardIndex = Math.min(activeCardIndex, max);
+      targetPos = activeCardIndex;
+      currentPos = activeCardIndex;
+      saveState();
+      renderCarousel();
+      showToast('Executive removed');
+    }
+
+    // GRID OVERVIEW MODAL
+    function openGridModal() {
+      const container = document.getElementById('execGridContainer');
+      container.innerHTML = '';
+      state.executives.forEach((exec, idx) => {
+        const card = document.createElement('div');
+        card.className = 'grid-card';
+        const media = exec.photo
+          ? `<img src="${escapeHtml(exec.photo)}" alt="${escapeHtml(exec.name)}">`
+          : buildEditorialPlaceholderHtml(exec, idx);
+        card.innerHTML = `
+          ${media}
+          <div class="grid-card-info">
+            <div class="grid-card-name">${escapeHtml(exec.name)}</div>
+            <div class="grid-card-role">${escapeHtml(exec.role)}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          closeModal('gridModal');
+          goToIndex(idx);
+        });
+        container.appendChild(card);
+      });
+      openModal('gridModal');
+    }
+
+    /* ==========================================================================
+       8. EVENT BINDINGS
+       ========================================================================== */
+    // Top bar
+    document.getElementById('btnGridOverview').addEventListener('click', openGridModal);
+    document.getElementById('btnTopPrev').addEventListener('click', () => { dismissScrollHint(); goToIndex(activeCardIndex - 1); });
+    document.getElementById('btnTopNext').addEventListener('click', () => { dismissScrollHint(); goToIndex(activeCardIndex + 1); });
+    document.getElementById('btnBottomPrev').addEventListener('click', () => { dismissScrollHint(); goToIndex(activeCardIndex - 1); });
+    document.getElementById('btnBottomNext').addEventListener('click', () => { dismissScrollHint(); goToIndex(activeCardIndex + 1); });
+
+    document.getElementById('btnDensity').addEventListener('click', () => {
+      state.compact = !state.compact;
+      applyPreferences();
+      saveState();
+      showToast(state.compact ? 'Compact density' : 'Comfortable density');
+    });
+
+    councilTitleInput.addEventListener('input', (e) => {
+      state.councilTitle = e.target.value;
+      saveState();
+    });
+
+    document.getElementById('btnAddExec').addEventListener('click', () => openEditModal(null));
+    document.getElementById('btnExportModal').addEventListener('click', () => openModal('exportModal'));
+
+    // Theme menu
+    const themeMenu = document.getElementById('themeMenu');
+    document.getElementById('btnThemeToggle').addEventListener('click', (e) => {
+      e.stopPropagation();
+      themeMenu.classList.toggle('open');
+    });
+    document.querySelectorAll('.theme-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.theme = btn.dataset.themeChoice;
+        applyPreferences();
+        saveState();
+        themeMenu.classList.remove('open');
+      });
+    });
+
+    // Presentation Mode
+    document.getElementById('btnPresentation').addEventListener('click', () => {
+      document.body.classList.toggle('presentation-mode');
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    });
+    document.getElementById('exitPresentationBtn').addEventListener('click', () => {
+      document.body.classList.remove('presentation-mode');
+      if (document.exitFullscreen && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    // Search dropdown
+    const searchDropdown = document.getElementById('searchDropdown');
+    document.getElementById('btnSearchToggle').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (searchDropdown.classList.contains('open')) {
+        searchDropdown.classList.remove('open');
+        return;
+      }
+      renderSearchDropdown('');
+      searchDropdown.classList.add('open');
+    });
+
+    function renderSearchDropdown(query) {
+      const q = (query || '').toLowerCase();
+      const matches = state.executives
+        .map((exec, idx) => ({ exec, idx }))
+        .filter(({ exec }) => !q || exec.name.toLowerCase().includes(q) || exec.role.toLowerCase().includes(q));
+
+      searchDropdown.innerHTML = `
+        <input class="form-input" id="inlineSearchInput" placeholder="Jump to name or role..." value="${escapeHtml(query)}" style="margin-bottom:6px;padding:8px 12px;font-size:12.5px;">
+        <div id="searchResultsList"></div>
+      `;
+      const list = searchDropdown.querySelector('#searchResultsList');
+      matches.forEach(({ exec, idx }) => {
+        const p = PALETTES[(exec.paletteIndex ?? idx) % PALETTES.length];
+        const btn = document.createElement('button');
+        btn.className = 'search-result-item';
+        btn.innerHTML = `
+          <div class="search-thumb" style="background:${exec.photo ? 'none' : p.bg};">
+            ${exec.photo ? `<img src="${escapeHtml(exec.photo)}" class="search-thumb" alt="">` : escapeHtml(getInitials(exec.name, exec.role))}
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;">${escapeHtml(exec.name)}</div>
+            <div style="font-size:11.5px;color:var(--text-secondary);">${escapeHtml(exec.role)}</div>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          goToIndex(idx);
+          searchDropdown.classList.remove('open');
+        });
+        list.appendChild(btn);
+      });
+
+      const input = searchDropdown.querySelector('#inlineSearchInput');
+      input.focus();
+      input.addEventListener('input', (e) => renderSearchDropdown(e.target.value));
+    }
+
+    // Left vertical tool pill
+    document.getElementById('leftUploadBtn').addEventListener('click', () => {
+      uploadTargetIndex = activeCardIndex;
+      quickFileInput.click();
+    });
+    document.getElementById('leftFavBtn').addEventListener('click', toggleFavoriteActive);
+    document.getElementById('btnBottomFav').addEventListener('click', toggleFavoriteActive);
+    document.getElementById('leftEditBtn').addEventListener('click', () => openEditModal(activeCardIndex));
+
+    // Bottom nav expand click
+    document.getElementById('bottomNavAvatar').addEventListener('click', () => openExpandModal(activeCardIndex));
+    document.getElementById('bottomNavText').addEventListener('click', () => openExpandModal(activeCardIndex));
+
+    // Quick photo file input
+    quickFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (file && uploadTargetIndex !== null) {
+        await handleCardImageUpload(uploadTargetIndex, file);
+      }
+      quickFileInput.value = '';
+    });
+
+    // Edit form
+    document.getElementById('formUploadPhotoBtn').addEventListener('click', () => document.getElementById('formFileInput').click());
+    document.getElementById('formClearPhotoBtn').addEventListener('click', () => {
+      tempFormPhoto = '';
+      updateFormPhotoPreview(editingIndex ?? state.executives.length);
+    });
+    document.getElementById('formFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        tempFormPhoto = await compressImageFile(file);
+        updateFormPhotoPreview(editingIndex ?? state.executives.length);
+      }
+      e.target.value = '';
+    });
+    document.getElementById('formDeleteBtn').addEventListener('click', () => {
+      if (editingIndex !== null) {
+        closeModal('editModal');
+        deleteExecutive(editingIndex);
+      }
+    });
+
+    document.getElementById('execForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const payload = {
+        id: editingIndex !== null ? state.executives[editingIndex].id : 'exec-' + Date.now(),
+        name: document.getElementById('fName').value.trim(),
+        role: document.getElementById('fRole').value.trim(),
+        unit: document.getElementById('fUnit').value.trim(),
+        tenure: document.getElementById('fTenure').value.trim(),
+        bio: document.getElementById('fBio').value.trim(),
+        initiatives: document.getElementById('fInitiatives').value.split('\n').map(s => s.trim()).filter(Boolean),
+        email: document.getElementById('fEmail').value.trim(),
+        phone: document.getElementById('fPhone').value.trim(),
+        handle: document.getElementById('fHandle').value.trim(),
+        photo: tempFormPhoto,
+        favorite: editingIndex !== null ? Boolean(state.executives[editingIndex].favorite) : false,
+        paletteIndex: editingIndex !== null ? (state.executives[editingIndex].paletteIndex ?? editingIndex) : state.executives.length % PALETTES.length
+      };
+
+      if (editingIndex === null) {
+        state.executives.push(payload);
+        saveState();
+        renderCarousel();
+        goToIndex(state.executives.length - 1);
+        showToast('Executive added');
+      } else {
+        state.executives[editingIndex] = payload;
+        saveState();
+        renderCarousel();
+        showToast('Executive updated');
+      }
+      closeModal('editModal');
+    });
+
+    // Export / Import / Reset
+    document.getElementById('btnDownloadJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'runsa-executive-showcase.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup downloaded');
+    });
+
+    document.getElementById('btnImportJsonTrigger').addEventListener('click', () => {
+      document.getElementById('importJsonInput').click();
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && Array.isArray(parsed.executives) && parsed.executives.length > 0) {
+            state = parsed;
+            saveState();
+            applyPreferences();
+            activeCardIndex = Math.min(3, state.executives.length - 1);
+            targetPos = activeCardIndex;
+            currentPos = activeCardIndex;
+            renderCarousel();
+            closeModal('exportModal');
+            showToast('Backup restored');
+          } else {
+            showToast('Invalid JSON format');
+          }
+        } catch {
+          showToast('Could not parse JSON file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnResetDefaults').addEventListener('click', () => {
+      state = {
+        councilTitle: 'RUNSA Executive Council',
+        theme: 'lounge',
+        compact: false,
+        executives: JSON.parse(JSON.stringify(DEFAULT_EXECUTIVES))
+      };
+      saveState();
+      applyPreferences();
+      activeCardIndex = 3;
+      targetPos = 3;
+      currentPos = 3;
+      renderCarousel();
+      closeModal('exportModal');
+      showToast('Restored default council');
+    });
+
+    // Close modals on backdrop click / close buttons
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.classList.remove('open');
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.btn-card-more') && !e.target.closest('.card-context-menu')) {
+        closeAllContextMenus();
+      }
+      if (!e.target.closest('#btnThemeToggle') && !e.target.closest('#themeMenu')) {
+        themeMenu.classList.remove('open');
+      }
+      if (!e.target.closest('#btnSearchToggle') && !e.target.closest('#searchDropdown')) {
+        searchDropdown.classList.remove('open');
+      }
+    });
+
+    /* ==========================================================================
+       9. BOOTSTRAP
+       ========================================================================== */
+    loadState();
+    applyPreferences();
+    activeCardIndex = Math.min(3, Math.max(0, state.executives.length - 1));
+    currentPos = activeCardIndex;
+    targetPos = activeCardIndex;
+    renderCarousel();
+    requestAnimationFrame(animateLoop);
+  </script>
+</body>
+</html>

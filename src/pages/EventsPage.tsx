@@ -9,7 +9,6 @@ interface EventsPageProps {
 }
 
 const CATEGORIES = ['All', 'RUNSA Week', 'Career & Tech', 'Cultural', 'Sports', 'Town Hall', 'Academic'];
-const ARTWORK_TINTS = ['bg-[#DCE7F8]', 'bg-[#FAF0CE]', 'bg-[#E8EFFA]'];
 
 export function EventsPage({ isAdmin }: EventsPageProps) {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -25,24 +24,23 @@ export function EventsPage({ isAdmin }: EventsPageProps) {
   }, [events, category]);
 
   return (
-    <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[72px] py-[46px] space-y-[25px] animate-page-enter">
-      {/* Header */}
+    <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-[8px]">
-          <p className="font-bold text-[12px] leading-[17px] text-[#0B2D6B] tracking-wide">
-            STUDENT LIFE  /  WHAT’S ON
+        <div className="space-y-2">
+          <p className="text-[10.5px] uppercase tracking-[0.22em] text-[#e3b83e]">
+            Student Life · What’s On
           </p>
-          <h1 className="font-bold text-[40px] sm:text-[52px] leading-[1.1] tracking-[-1.56px] text-[#0B1B3A]">
+          <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-white">
             Campus events
           </h1>
-          <p className="text-[16px] leading-[23px] text-[#475B7A]">
+          <p className="text-[15px] text-white/75 font-light">
             See what’s coming up from the Redeemer’s University Students’ Association.
           </p>
         </div>
 
         <Link
           to="/admin"
-          className="inline-flex items-center gap-2 px-[15px] py-[10px] rounded-[9px] bg-[#0B2D6B] hover:bg-[#163F87] text-white text-[13px] font-semibold transition self-start"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[12px] uppercase tracking-[0.14em] font-semibold transition self-start"
         >
           <Plus className="w-4 h-4" />
           {isAdmin ? 'Add event' : 'Admin add event ↗'}
@@ -56,10 +54,10 @@ export function EventsPage({ isAdmin }: EventsPageProps) {
             key={cat}
             type="button"
             onClick={() => setCategory(cat)}
-            className={`px-3.5 py-1.5 rounded-[9px] text-[12px] font-semibold whitespace-nowrap border transition cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-xl text-[11px] uppercase tracking-[0.12em] whitespace-nowrap transition cursor-pointer ${
               category === cat
-                ? 'bg-[#0B2D6B] text-white border-[#0B2D6B]'
-                : 'bg-white text-[#475B7A] border-[#DCE4F0] hover:bg-[#E8EFFA]'
+                ? 'bg-[#2563eb] text-white'
+                : 'bg-white/[0.06] text-[#8c8c94] hover:bg-white/[0.12] hover:text-white'
             }`}
           >
             {cat}
@@ -67,66 +65,66 @@ export function EventsPage({ isAdmin }: EventsPageProps) {
         ))}
       </div>
 
-      {/* 3-Column Event Cards */}
       {filtered.length === 0 ? (
-        <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-12 text-center text-[#475B7A]">
+        <div className="rounded-2xl bg-[#090b12]/82 p-12 text-center text-[#8c8c94]">
           No upcoming events in this category.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[16px]">
-          {filtered.map((ev, idx) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filtered.map((ev) => {
             const dt = new Date(`${ev.event_date}T00:00:00`);
             const day = String(dt.getDate()).padStart(2, '0');
             const month = dt.toLocaleString('en-US', { month: 'short' }).toUpperCase();
-            const tint = ARTWORK_TINTS[idx % ARTWORK_TINTS.length];
 
             return (
               <article
                 key={ev.id}
-                className="bg-white border border-[#DCE4F0] rounded-[15px] p-[24px] flex flex-col justify-between gap-[14px] card-lift"
+                className="rounded-2xl bg-[#090b12]/82 p-6 flex flex-col justify-between gap-4 card-lift shadow-lg shadow-black/25"
               >
-                <div className="space-y-[14px]">
+                <div className="space-y-3.5">
                   {ev.banner_url ? (
-                    <div className="rounded-[11px] overflow-hidden h-[116px] relative border border-[#DCE4F0]">
+                    <div className="overflow-hidden rounded-xl h-[132px] relative bg-black">
                       <img
                         src={ev.banner_url}
                         alt={ev.title}
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute top-2.5 left-2.5 bg-[#071F4A]/90 text-white px-2.5 py-1 rounded-[8px] flex items-baseline gap-1.5 border border-[#D4AF37]/40">
-                        <span className="font-bold text-[18px] leading-none">{day}</span>
-                        <span className="font-bold text-[10px] text-[#F2D16B]">{month}</span>
+                      <div className="absolute top-2.5 left-2.5 rounded-lg bg-[#05070c]/90 text-white px-2.5 py-1 flex items-baseline gap-1.5">
+                        <span className="font-serif-editorial text-xl leading-none">{day}</span>
+                        <span className="text-[10px] uppercase tracking-[0.14em] text-[#e3b83e]">
+                          {month}
+                        </span>
                       </div>
                     </div>
                   ) : (
-                    <div className={`${tint} rounded-[11px] p-[17px] flex items-center gap-[15px]`}>
-                      <span className="font-bold text-[48px] leading-[53px] tracking-[-1.44px] text-[#0B1B3A]">
+                    <div className="rounded-xl bg-white/[0.04] p-4 flex items-baseline gap-3">
+                      <span className="font-serif-editorial text-5xl leading-none text-white">
                         {day}
                       </span>
-                      <span className="font-bold text-[14px] leading-[20px] text-[#0B2D6B]">
+                      <span className="text-[12px] uppercase tracking-[0.18em] text-[#e3b83e]">
                         {month}
                       </span>
                     </div>
                   )}
 
-                  <span className="inline-block bg-[#E8EFFA] px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#0B2D6B] uppercase">
+                  <span className="inline-block text-[10.5px] tracking-[0.16em] text-[#3b82f6] uppercase">
                     {ev.category}
                   </span>
 
-                  <h2 className="font-bold text-[22px] leading-[30px] text-[#0B1B3A]">{ev.title}</h2>
+                  <h2 className="font-serif-editorial text-2xl text-white">{ev.title}</h2>
 
-                  <p className="text-[14px] leading-[20px] text-[#475B7A] line-clamp-3">
+                  <p className="text-[13.5px] leading-relaxed text-[#8c8c94] line-clamp-3 font-light">
                     {ev.description}
                   </p>
 
-                  <p className="font-medium text-[13px] leading-[19px] text-[#0B1B3A]">
+                  <p className="text-[12.5px] text-white/80">
                     {ev.start_time} · {ev.venue}
                   </p>
                 </div>
 
                 <Link
                   to={`/events/${ev.id}`}
-                  className="inline-flex self-start bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[13px] px-[14px] py-[10px] rounded-[9px] transition"
+                  className="inline-flex self-start rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[12px] uppercase tracking-[0.14em] font-semibold px-4 py-2.5 transition"
                 >
                   Event details ↗
                 </Link>
@@ -136,7 +134,7 @@ export function EventsPage({ isAdmin }: EventsPageProps) {
         </div>
       )}
 
-      <div className="bg-[#E8EFFA] rounded-[9px] px-[16px] py-[12px] text-[13px] font-medium text-[#475B7A]">
+      <div className="rounded-2xl bg-[#090b12]/80 px-5 py-3.5 text-[12.5px] text-[#8c8c94]">
         Campus events are published by RUNSA Directorates and clubs from the Admin workspace.
       </div>
     </div>

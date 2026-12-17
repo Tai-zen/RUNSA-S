@@ -7,16 +7,16 @@ import type { CampusLandmark } from '../types';
 export const RUN_EDE_CENTER: [number, number] = [7.6799824, 4.4598165];
 
 const CATEGORY_COLORS: Record<string, string> = {
-  Governance: '#0B2D6B',
-  Academic: '#163F87',
-  'Welfare & Health': '#1E40AF',
-  Hostel: '#B88918',
-  'Sports & Recreation': '#1D4ED8',
-  Landmark: '#D4AF37',
+  Governance: '#2563eb',
+  Academic: '#3b82f6',
+  'Welfare & Health': '#1d4ed8',
+  Hostel: '#e3b83e',
+  'Sports & Recreation': '#60a5fa',
+  Landmark: '#e3b83e',
 };
 
 function createPinIcon(category: string, active: boolean) {
-  const color = CATEGORY_COLORS[category] || '#0B2D6B';
+  const color = CATEGORY_COLORS[category] || '#2563eb';
   const size = active ? 38 : 30;
   return L.divIcon({
     className: 'runsa-custom-pin',
@@ -24,10 +24,10 @@ function createPinIcon(category: string, active: boolean) {
       width:${size}px;
       height:${size}px;
       background:${color};
-      border:3px solid #ffffff;
+      border:2.5px solid #ffffff;
       border-radius:50% 50% 50% 0;
       transform:rotate(-45deg);
-      box-shadow:0 6px 16px rgba(7,31,74,0.35);
+      box-shadow:0 6px 16px rgba(0,0,0,0.55);
       display:flex;
       align-items:center;
       justify-content:center;
@@ -35,7 +35,7 @@ function createPinIcon(category: string, active: boolean) {
       width:${Math.round(size * 0.34)}px;
       height:${Math.round(size * 0.34)}px;
       border-radius:9999px;
-      background:#D4AF37;
+      background:#000000;
       transform:rotate(45deg);
     "></div></div>`,
     iconSize: [size, size],
@@ -46,10 +46,10 @@ function createPinIcon(category: string, active: boolean) {
 
 interface CampusMapProps {
   landmarks: CampusLandmark[];
-  compact?: boolean;
+  stacked?: boolean;
 }
 
-export function CampusMap({ landmarks, compact = false }: CampusMapProps) {
+export function CampusMap({ landmarks, stacked = false }: CampusMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<Map<number, L.Marker>>(new Map());
@@ -72,8 +72,8 @@ export function CampusMap({ landmarks, compact = false }: CampusMapProps) {
 
     const map = L.map(containerRef.current, {
       center: RUN_EDE_CENTER,
-      zoom: compact ? 15 : 16,
-      scrollWheelZoom: !compact,
+      zoom: stacked ? 15 : 16,
+      scrollWheelZoom: false,
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -83,11 +83,20 @@ export function CampusMap({ landmarks, compact = false }: CampusMapProps) {
 
     mapRef.current = map;
 
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    ro.observe(containerRef.current);
+
+    const timer = window.setTimeout(() => map.invalidateSize(), 350);
+
     return () => {
+      window.clearTimeout(timer);
+      ro.disconnect();
       map.remove();
       mapRef.current = null;
     };
-  }, [compact]);
+  }, [stacked]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -102,19 +111,19 @@ export function CampusMap({ landmarks, compact = false }: CampusMapProps) {
       }).addTo(map);
 
       marker.bindPopup(`
-        <div style="min-width:210px;font-family:'Inter',sans-serif;">
-          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#0B2D6B;margin-bottom:4px;">
+        <div style="min-width:200px;font-family:'Inter',sans-serif;">
+          <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.16em;color:#3b82f6;margin-bottom:4px;">
             ${lm.category}
           </div>
-          <div style="font-size:14px;font-weight:700;color:#0B1B3A;margin-bottom:4px;">
+          <div style="font-family:'Cinzel',Georgia,serif;font-size:17px;font-weight:600;color:#ffffff;margin-bottom:4px;">
             ${lm.name}
           </div>
-          <div style="font-size:12px;color:#475B7A;line-height:1.45;margin-bottom:6px;">
+          <div style="font-size:12px;color:#8c8c94;line-height:1.45;margin-bottom:6px;">
             ${lm.description}
           </div>
           ${
             lm.hours
-              ? `<div style="font-size:11px;font-weight:600;color:#B88918;">Hours: ${lm.hours}</div>`
+              ? `<div style="font-size:11px;font-weight:500;color:#e3b83e;">Hours: ${lm.hours}</div>`
               : ''
           }
         </div>
@@ -140,119 +149,97 @@ export function CampusMap({ landmarks, compact = false }: CampusMapProps) {
 
   const recenter = () => {
     setSelectedId(null);
-    mapRef.current?.flyTo(RUN_EDE_CENTER, compact ? 15 : 16, { duration: 0.65 });
+    mapRef.current?.flyTo(RUN_EDE_CENTER, stacked ? 15 : 16, { duration: 0.65 });
   };
 
   return (
     <div className="space-y-4">
-      {!compact && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-[9px] text-[12px] font-semibold whitespace-nowrap transition cursor-pointer border ${
-                  selectedCategory === cat
-                    ? 'bg-[#0B2D6B] text-white border-[#0B2D6B]'
-                    : 'bg-white text-[#475B7A] border-[#DCE4F0] hover:bg-[#E8EFFA]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={recenter}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] text-[12px] font-semibold bg-white border border-[#DCE4F0] text-[#0B2D6B] hover:bg-[#E8EFFA] transition cursor-pointer"
-          >
-            <Navigation className="w-3.5 h-3.5" />
-            Recenter Campus
-          </button>
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-3.5 py-1.5 rounded-xl text-[10px] uppercase tracking-[0.14em] whitespace-nowrap transition-colors cursor-pointer ${
+                selectedCategory === cat
+                  ? 'bg-[#2563eb] text-white'
+                  : 'bg-white/[0.06] text-[#8c8c94] hover:bg-white/[0.12] hover:text-white'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
         </div>
-      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left: OpenStreetMap Canvas (matches Figma 860px map preview card) */}
-        <div className="lg:col-span-8 bg-white rounded-[16px] border border-[#DCE4F0] overflow-hidden shadow-2xs">
-          <div className="relative h-[440px] sm:h-[475px] w-full">
+        <button
+          type="button"
+          onClick={recenter}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[10px] uppercase tracking-[0.14em] text-white transition-colors cursor-pointer"
+        >
+          <Navigation className="w-3 h-3 text-[#3b82f6]" />
+          Recenter
+        </button>
+      </div>
+
+      <div className={stacked ? 'space-y-4' : 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start'}>
+        <div className={stacked ? 'obsidian-surface rounded-2xl overflow-hidden' : 'lg:col-span-8 obsidian-surface rounded-2xl overflow-hidden'}>
+          <div className={`relative w-full ${stacked ? 'h-[280px]' : 'h-[440px] sm:h-[480px]'}`}>
             <div ref={containerRef} className="w-full h-full" />
-            <div className="pointer-events-none absolute top-3 right-3 z-[400] bg-[#0B2D6B]/95 text-white px-3 py-1.5 rounded-[10px] text-[12px] font-bold shadow-md flex items-center gap-2 border border-[#D4AF37]/50">
-              <span className="w-2 h-2 rounded-full bg-[#E8C44C]" />
-              Redeemer’s University, Ede
+            <div className="pointer-events-none absolute top-3 right-3 z-[400] rounded-xl bg-black/85 text-[#e3b83e] px-3 py-1.5 text-[10px] uppercase tracking-[0.18em]">
+              Redeemer&apos;s University · Ede
             </div>
           </div>
-          <a
-            href="https://www.openstreetmap.org/copyright"
-            target="_blank"
-            rel="noreferrer"
-            className="block bg-white px-[14px] py-[10px] border-t border-[#DCE4F0] text-[12px] font-medium text-[#475B7A] hover:text-[#0B2D6B]"
-          >
-            Map data © OpenStreetMap contributors
-          </a>
-        </div>
-
-        {/* Right: Visit Campus Card + Landmarks Quick-Jump (matches Figma 416px right panel) */}
-        <div className="lg:col-span-4 space-y-4">
-          <div className="bg-white border border-[#DCE4F0] rounded-[14px] p-[20px] space-y-3">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#0B2D6B]">
-              VISIT CAMPUS
-            </div>
-            <h2 className="text-[25px] font-bold text-[#0B1B3A] leading-tight">
-              Redeemer’s University
-            </h2>
-            <div className="text-[15px] text-[#475B7A] leading-relaxed">
-              <p>Akoda Road, Ede South</p>
-              <p>Osun State, Nigeria</p>
-            </div>
-            <p className="text-[13px] font-medium text-[#475B7A]">7.67998° N, 4.45982° E</p>
+          <div className="flex items-center justify-between px-4 py-2.5 bg-white/[0.02] text-[10.5px] text-[#8c8c94]">
+            <span>Akoda Road, Ede South · 7.67998° N, 4.45982° E</span>
             <a
               href="https://www.openstreetmap.org/?mlat=7.6799824&mlon=4.4598165#map=16/7.6799824/4.4598165"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center justify-center px-4 py-[11px] rounded-[9px] bg-[#0B2D6B] hover:bg-[#163F87] text-white text-[14px] font-semibold transition"
+              className="text-[#3b82f6] hover:text-white transition-colors"
             >
-              Open in OpenStreetMap ↗
+              OpenStreetMap ↗
             </a>
           </div>
+        </div>
 
-          {!compact && (
-            <div className="bg-white border border-[#DCE4F0] rounded-[14px] overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#DCE4F0] bg-[#F5F7FB] text-[12px] font-bold text-[#0B2D6B] uppercase tracking-wider">
-                Campus Landmarks ({filtered.length})
-              </div>
-              <div className="max-h-[275px] overflow-y-auto divide-y divide-[#DCE4F0]">
-                {filtered.map((lm) => {
-                  const active = lm.id === selectedId;
-                  return (
-                    <button
-                      key={lm.id}
-                      type="button"
-                      onClick={() => focusLandmark(lm)}
-                      className={`w-full text-left px-4 py-3 transition cursor-pointer hover:bg-[#F5F7FB] ${
-                        active ? 'bg-[#E8EFFA] border-l-4 border-l-[#0B2D6B]' : ''
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[13px] text-[#0B1B3A]">{lm.name}</span>
-                        <span className="text-[10px] font-bold text-[#0B2D6B] bg-[#E8EFFA] px-2 py-0.5 rounded-full shrink-0">
-                          {lm.category}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-[#475B7A] mt-1 flex items-center gap-1.5">
-                        <MapPin className="w-3 h-3 text-[#D4AF37]" />
-                        {lm.latitude.toFixed(4)}, {lm.longitude.toFixed(4)}
-                        {lm.hours ? ` • ${lm.hours}` : ''}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+        <div className={stacked ? 'space-y-3' : 'lg:col-span-4 space-y-4'}>
+          <div className="obsidian-surface rounded-2xl overflow-hidden">
+            <div className="px-4 py-3 bg-white/[0.03] text-[10px] uppercase tracking-[0.2em] text-[#3b82f6]">
+              Campus Landmarks ({filtered.length})
             </div>
-          )}
+            <div className="max-h-[240px] overflow-y-auto editorial-scroll p-2 space-y-1">
+              {filtered.map((lm) => {
+                const active = lm.id === selectedId;
+                return (
+                  <button
+                    key={lm.id}
+                    type="button"
+                    onClick={() => focusLandmark(lm)}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl transition-colors cursor-pointer hover:bg-white/[0.05] ${
+                      active ? 'bg-blue-950/50' : ''
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`font-serif-editorial text-lg ${active ? 'text-[#3b82f6]' : 'text-white'}`}>
+                        {lm.name}
+                      </span>
+                      <span className="text-[9.5px] uppercase tracking-[0.16em] text-[#e3b83e] shrink-0">
+                        {lm.category}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[#8c8c94] font-light mt-0.5 flex items-center gap-1.5">
+                      <MapPin className="w-3 h-3 text-[#3b82f6] shrink-0" />
+                      <span>
+                        {lm.latitude.toFixed(4)}, {lm.longitude.toFixed(4)}
+                        {lm.hours ? ` · ${lm.hours}` : ''}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
     </div>

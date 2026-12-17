@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#19100a"/>
+      <stop offset="55%" stop-color="#4d2c12"/>
+      <stop offset="100%" stop-color="#1a120b"/>
+    </linearGradient>
+    <radialGradient id="g2r" cx="25%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#e3b83e" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#e3b83e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#g2)"/>
+  <rect width="1200" height="800" fill="url(#g2r)"/>
+  <circle cx="300" cy="280" r="180" fill="#e3b83e" fill-opacity="0.1"/>
+  <circle cx="960" cy="180" r="220" fill="#3b82f6" fill-opacity="0.12"/>
+  <text x="84" y="540" fill="#e3b83e" font-family="Arial, sans-serif" font-size="20" letter-spacing="4">CULTURAL &amp; ARTS CARNIVAL</text>
+  <text x="84" y="610" fill="#ffffff" font-family="Georgia, serif" font-size="52">RUNSA Week Parade</text>
+  <text x="84" y="665" fill="#e2e8f0" font-family="Arial, sans-serif" font-size="24">Heritage showcase across faculties and halls of residence</text>
+</svg>

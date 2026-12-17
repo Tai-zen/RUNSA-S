@@ -17,6 +17,12 @@ const CATEGORIES = [
   'SRC Bulletin',
 ];
 
+function formatDisplayDate(dateStr: string): string {
+  const dt = new Date(`${dateStr}T00:00:00`);
+  if (Number.isNaN(dt.getTime())) return dateStr.replace(/-/g, ' ');
+  return dt.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 export function MemosPage({ isAdmin }: MemosPageProps) {
   const [memos, setMemos] = useState<MemoItem[]>([]);
   const [category, setCategory] = useState('All');
@@ -48,7 +54,8 @@ export function MemosPage({ isAdmin }: MemosPageProps) {
   );
 
   const featuredFlyer = useMemo(
-    () => filtered.find((m) => m.file_type === 'image' && m.id !== featuredMemo?.id) ||
+    () =>
+      filtered.find((m) => m.file_type === 'image' && m.id !== featuredMemo?.id) ||
       filtered.find((m) => m.category.toLowerCase().includes('flyer') && m.id !== featuredMemo?.id),
     [filtered, featuredMemo]
   );
@@ -59,24 +66,24 @@ export function MemosPage({ isAdmin }: MemosPageProps) {
   );
 
   return (
-    <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[72px] py-[46px] space-y-[25px] animate-page-enter">
+    <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="space-y-[8px]">
-          <p className="font-bold text-[12px] leading-[17px] text-[#0B2D6B] tracking-wide">
-            STUDENT LIFE  /  BULLETIN
+        <div className="space-y-2">
+          <p className="text-[10.5px] uppercase tracking-[0.22em] text-[#e3b83e]">
+            Student Life · Bulletin
           </p>
-          <h1 className="font-bold text-[40px] sm:text-[52px] leading-[1.1] tracking-[-1.56px] text-[#0B1B3A]">
+          <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-white">
             Memos &amp; flyers
           </h1>
-          <p className="text-[16px] leading-[23px] text-[#475B7A]">
+          <p className="text-[15px] text-white/75 font-light">
             Read official notices from RUNSA and browse flyers for campus activities.
           </p>
         </div>
 
         <Link
           to="/admin"
-          className="inline-flex items-center gap-2 px-[15px] py-[10px] rounded-[9px] bg-[#0B2D6B] hover:bg-[#163F87] text-white text-[13px] font-semibold transition self-start"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[12px] uppercase tracking-[0.14em] font-semibold transition self-start"
         >
           <Plus className="w-4 h-4" />
           {isAdmin ? 'Upload memo or flyer' : 'Admin upload ↗'}
@@ -91,10 +98,10 @@ export function MemosPage({ isAdmin }: MemosPageProps) {
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`px-3.5 py-1.5 rounded-[9px] text-[12px] font-semibold whitespace-nowrap border transition cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-xl text-[11px] uppercase tracking-[0.12em] whitespace-nowrap transition cursor-pointer ${
                 category === cat
-                  ? 'bg-[#0B2D6B] text-white border-[#0B2D6B]'
-                  : 'bg-white text-[#475B7A] border-[#DCE4F0] hover:bg-[#E8EFFA]'
+                  ? 'bg-[#2563eb] text-white'
+                  : 'bg-white/[0.06] text-[#8c8c94] hover:bg-white/[0.12] hover:text-white'
               }`}
             >
               {cat}
@@ -103,58 +110,57 @@ export function MemosPage({ isAdmin }: MemosPageProps) {
         </div>
 
         <div className="relative sm:w-72">
-          <Search className="w-4 h-4 text-[#475B7A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#8c8c94] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search bulletin..."
-            className="w-full pl-9 pr-3 py-2 rounded-[9px] bg-white border border-[#DCE4F0] text-[13px] focus:outline-none focus:ring-2 focus:ring-[#0B2D6B]/25"
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/[0.06] focus:bg-white/[0.09] text-[13px] text-white outline-none"
           />
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-12 text-center text-[#475B7A]">
+        <div className="rounded-2xl bg-[#090b12]/82 p-12 text-center text-[#8c8c94]">
           No memos or flyers match your filter.
         </div>
       ) : (
         <>
-          {/* Figma Split Featured Bulletin */}
           {(featuredMemo || featuredFlyer) && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-[18px]">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               {featuredMemo && (
-                <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-[24px] flex flex-col justify-between gap-[14px] card-lift">
-                  <div className="space-y-[14px]">
+                <div className="rounded-2xl bg-[#090b12]/84 p-6 flex flex-col justify-between gap-4 card-lift shadow-lg shadow-black/25">
+                  <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="bg-[#E8EFFA] px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#0B2D6B]">
-                        ASSOCIATION MEMOS
+                      <span className="text-[10.5px] uppercase tracking-[0.18em] text-[#3b82f6]">
+                        Association Memos
                       </span>
                       {featuredMemo.is_pinned === 1 && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#8F6B0B] bg-[#FBF3D5] px-2.5 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-1 text-[10.5px] uppercase tracking-[0.14em] text-[#e3b83e]">
                           <Pin className="w-3 h-3" /> Pinned
                         </span>
                       )}
                     </div>
 
-                    <h2 className="font-bold text-[26px] leading-[36px] text-[#0B1B3A]">
+                    <h2 className="font-serif-editorial text-3xl text-white">
                       {featuredMemo.title}
                     </h2>
 
-                    <p className="text-[16px] leading-[23px] text-[#475B7A]">
+                    <p className="text-[14px] leading-relaxed text-white/75 font-light">
                       {featuredMemo.summary}
                     </p>
 
-                    <p className="font-medium text-[13px] text-[#475B7A]">
+                    <p className="text-[12px] text-[#8c8c94]">
                       {featuredMemo.reference_code ? `${featuredMemo.reference_code} · ` : ''}
-                      {featuredMemo.issued_by} · {featuredMemo.published_date}
+                      {featuredMemo.issued_by} · {formatDisplayDate(featuredMemo.published_date)}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <Link
                       to={`/memos/${featuredMemo.id}`}
-                      className="bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[13px] px-[14px] py-[10px] rounded-[9px] transition"
+                      className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white font-semibold text-[12px] uppercase tracking-[0.14em] px-4 py-2.5 transition"
                     >
                       Read memo ↗
                     </Link>
@@ -162,7 +168,7 @@ export function MemosPage({ isAdmin }: MemosPageProps) {
                       <a
                         href={featuredMemo.file_url}
                         download={featuredMemo.file_name || true}
-                        className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0B2D6B] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-[12px] uppercase tracking-[0.12em] text-[#e3b83e] hover:underline"
                       >
                         <Download className="w-4 h-4" />
                         Download
@@ -175,15 +181,15 @@ export function MemosPage({ isAdmin }: MemosPageProps) {
               {featuredFlyer && (
                 <Link
                   to={`/memos/${featuredFlyer.id}`}
-                  className="bg-[#E8EFFA] border border-[#D4E0F2] rounded-[15px] p-[24px] flex flex-col justify-between gap-[14px] card-lift group"
+                  className="rounded-2xl bg-[#090b12]/84 p-6 flex flex-col justify-between gap-4 card-lift group shadow-lg shadow-black/25"
                 >
-                  <div className="space-y-[14px]">
-                    <span className="inline-block bg-white px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#0B2D6B]">
-                      FLYER / BULLETIN
+                  <div className="space-y-3">
+                    <span className="text-[10.5px] uppercase tracking-[0.18em] text-[#e3b83e]">
+                      Flyer / Bulletin
                     </span>
 
                     {featuredFlyer.file_url && featuredFlyer.file_type === 'image' ? (
-                      <div className="rounded-[12px] overflow-hidden bg-[#071F4A] h-[210px] border border-[#D4AF37]/40">
+                      <div className="overflow-hidden rounded-xl bg-black h-[210px]">
                         <img
                           src={featuredFlyer.file_url}
                           alt={featuredFlyer.title}
@@ -191,23 +197,21 @@ export function MemosPage({ isAdmin }: MemosPageProps) {
                         />
                       </div>
                     ) : (
-                      <div className="bg-[#0B2D6B] rounded-[12px] p-[22px] space-y-2 border border-[#D4AF37]/40">
-                        <div className="font-bold text-[10px] tracking-wider text-[#F2D16B] uppercase">
-                          STUDENT WELFARE
+                      <div className="rounded-xl bg-white/[0.04] p-6 space-y-2">
+                        <div className="text-[10px] tracking-[0.18em] text-[#e3b83e] uppercase">
+                          Student Welfare
                         </div>
-                        <div className="font-bold text-[30px] leading-[35px] tracking-[-0.8px] text-white">
+                        <div className="font-serif-editorial text-3xl text-white">
                           {featuredFlyer.title}
                         </div>
-                        <div className="font-medium text-[13px] text-[#D7E3F7]">
-                          {featuredFlyer.issued_by}
-                        </div>
+                        <div className="text-[12.5px] text-[#8c8c94]">{featuredFlyer.issued_by}</div>
                       </div>
                     )}
 
-                    <h3 className="font-bold text-[17px] text-[#0B1B3A] group-hover:text-[#0B2D6B]">
+                    <h3 className="font-serif-editorial text-2xl text-white group-hover:text-[#3b82f6] transition-colors">
                       {featuredFlyer.title}
                     </h3>
-                    <p className="text-[13px] leading-[19px] text-[#475B7A] line-clamp-2">
+                    <p className="text-[13px] text-[#8c8c94] line-clamp-2 font-light">
                       {featuredFlyer.summary}
                     </p>
                   </div>
@@ -216,17 +220,16 @@ export function MemosPage({ isAdmin }: MemosPageProps) {
             </div>
           )}
 
-          {/* Remaining Bulletin Items */}
           {remaining.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[16px]">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {remaining.map((memo) => (
                 <article
                   key={memo.id}
-                  className="bg-white border border-[#DCE4F0] rounded-[15px] overflow-hidden flex flex-col justify-between card-lift"
+                  className="rounded-2xl bg-[#090b12]/82 overflow-hidden flex flex-col justify-between card-lift shadow-lg shadow-black/25"
                 >
                   <div>
                     {memo.file_type === 'image' && memo.file_url ? (
-                      <Link to={`/memos/${memo.id}`} className="block h-44 bg-[#071F4A] overflow-hidden">
+                      <Link to={`/memos/${memo.id}`} className="block h-44 bg-black overflow-hidden">
                         <img
                           src={memo.file_url}
                           alt={memo.title}
@@ -235,45 +238,36 @@ export function MemosPage({ isAdmin }: MemosPageProps) {
                       </Link>
                     ) : (
                       <div className="px-6 pt-5 flex items-center justify-between">
-                        <div className="w-9 h-9 rounded-[9px] bg-[#E8EFFA] text-[#0B2D6B] flex items-center justify-center">
-                          <FileText className="w-4 h-4" />
-                        </div>
+                        <FileText className="w-4 h-4 text-[#3b82f6]" />
                         {memo.is_pinned === 1 && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#8F6B0B] bg-[#FBF3D5] px-2.5 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-[10.5px] uppercase tracking-[0.14em] text-[#e3b83e]">
                             <Pin className="w-3 h-3" /> Pinned
                           </span>
                         )}
                       </div>
                     )}
 
-                    <div className="p-6 space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#E8EFFA] text-[#0B2D6B]">
-                          {memo.category}
-                        </span>
-                        <span className="text-[12px] text-[#475B7A]">{memo.published_date}</span>
+                    <div className="p-6 space-y-2">
+                      <div className="flex items-center justify-between gap-2 text-[10.5px] uppercase tracking-[0.14em]">
+                        <span className="text-[#3b82f6]">{memo.category}</span>
+                        <span className="text-[#8c8c94]">{formatDisplayDate(memo.published_date)}</span>
                       </div>
-                      <h3 className="font-bold text-[18px] leading-snug text-[#0B1B3A]">
-                        {memo.title}
-                      </h3>
-                      <p className="text-[13px] text-[#475B7A] line-clamp-3 leading-relaxed">
+                      <h3 className="font-serif-editorial text-2xl text-white">{memo.title}</h3>
+                      <p className="text-[13px] text-[#8c8c94] line-clamp-3 leading-relaxed font-light">
                         {memo.summary}
                       </p>
                     </div>
                   </div>
 
-                  <div className="px-6 py-3.5 bg-[#F5F7FB] border-t border-[#DCE4F0] flex items-center justify-between gap-2 text-[12px]">
-                    <Link
-                      to={`/memos/${memo.id}`}
-                      className="font-semibold text-[#0B2D6B] hover:underline"
-                    >
+                  <div className="px-6 py-3.5 bg-white/[0.02] flex items-center justify-between gap-2 text-[12px]">
+                    <Link to={`/memos/${memo.id}`} className="text-[#3b82f6] hover:text-white">
                       Read details ↗
                     </Link>
                     {memo.file_url && (
                       <a
                         href={memo.file_url}
                         download={memo.file_name || true}
-                        className="inline-flex items-center gap-1 font-semibold text-[#8F6B0B] hover:underline"
+                        className="inline-flex items-center gap-1 text-[#e3b83e] hover:text-white"
                       >
                         <Download className="w-3.5 h-3.5" />
                         Download
@@ -287,7 +281,7 @@ export function MemosPage({ isAdmin }: MemosPageProps) {
         </>
       )}
 
-      <div className="bg-[#E8EFFA] rounded-[9px] px-[16px] py-[12px] text-[13px] font-medium text-[#475B7A]">
+      <div className="rounded-2xl bg-[#090b12]/80 px-5 py-3.5 text-[12.5px] text-[#8c8c94]">
         Official RUNSA memos and flyers are published directly from the Secretariat Admin workspace.
       </div>
     </div>

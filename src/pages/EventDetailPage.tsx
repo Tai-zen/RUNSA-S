@@ -31,23 +31,21 @@ export function EventDetailPage() {
 
   if (error) {
     return (
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[72px] py-[46px] space-y-6">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-6">
         <Link
           to="/events"
-          className="inline-block bg-white border border-[#DCE4F0] px-[14px] py-[10px] rounded-[9px] font-semibold text-[13px] text-[#0B2D6B]"
+          className="inline-block rounded-xl bg-white/[0.08] hover:bg-white/[0.14] px-4 py-2 text-[12px] uppercase tracking-[0.14em] text-white transition"
         >
-          ←  Back to events
+          ← Back to events
         </Link>
-        <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-8 text-[#475B7A]">
-          {error}
-        </div>
+        <div className="rounded-2xl bg-[#090b12]/82 p-8 text-[#8c8c94]">{error}</div>
       </div>
     );
   }
 
   if (!event) {
     return (
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[72px] py-16 text-center text-[#475B7A]">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-20 text-center text-[#8c8c94]">
         Loading event details...
       </div>
     );
@@ -60,49 +58,42 @@ export function EventDetailPage() {
   });
 
   return (
-    <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[72px] py-[46px] space-y-[25px] animate-page-enter">
+    <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-6 animate-fade-in">
       <Link
         to="/events"
-        className="inline-block bg-white border border-[#DCE4F0] hover:bg-[#F5F7FB] px-[14px] py-[10px] rounded-[9px] font-semibold text-[13px] text-[#0B2D6B] transition"
+        className="inline-block rounded-xl bg-white/[0.08] hover:bg-white/[0.14] px-4 py-2 text-[12px] uppercase tracking-[0.14em] text-white transition"
       >
-        ←  Back to events
+        ← Back to events
       </Link>
 
-      <div className="space-y-[8px]">
-        <p className="font-bold text-[12px] leading-[17px] text-[#0B2D6B] uppercase tracking-wide">
-          EVENT  /  {event.category}
+      <div className="space-y-2 max-w-4xl">
+        <p className="text-[10.5px] uppercase tracking-[0.22em] text-[#e3b83e]">
+          Event · {event.category}
         </p>
-        <h1 className="font-bold text-[36px] sm:text-[52px] leading-[1.1] tracking-[-1.56px] text-[#0B1B3A]">
+        <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-white">
           {event.title}
         </h1>
-        <p className="text-[16px] leading-[23px] text-[#475B7A]">
-          Organized by {event.organizer}
-        </p>
+        <p className="text-[14px] text-[#8c8c94]">Organized by {event.organizer}</p>
       </div>
 
-      {/* 2-Column Event Details Layout (matches Figma) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-[16px]">
-        <div className="lg:col-span-7 bg-white border border-[#DCE4F0] rounded-[15px] p-[24px] space-y-[16px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-7 rounded-2xl bg-[#090b12]/84 p-6 space-y-5 shadow-lg shadow-black/25">
           {event.banner_url && (
-            <div className="rounded-[12px] overflow-hidden border border-[#DCE4F0] max-h-[260px]">
-              <img
-                src={event.banner_url}
-                alt={event.title}
-                className="w-full h-full object-cover"
-              />
+            <div className="overflow-hidden rounded-xl max-h-[260px] bg-black">
+              <img src={event.banner_url} alt={event.title} className="w-full h-full object-cover" />
             </div>
           )}
 
-          <h2 className="font-bold text-[26px] leading-[36px] text-[#0B1B3A]">
+          <h2 className="font-serif-editorial text-3xl text-white">
             Bring your questions &amp; join in
           </h2>
 
-          <p className="text-[16px] leading-[24px] text-[#475B7A] whitespace-pre-line">
+          <p className="text-[15px] leading-[1.7] text-white/80 whitespace-pre-line font-light">
             {event.description}
           </p>
 
-          <div className="text-[15px] leading-[24px] text-[#0B1B3A] space-y-1">
-            <p className="font-semibold">What to expect</p>
+          <div className="text-[13.5px] leading-relaxed text-[#8c8c94] space-y-1">
+            <p className="text-white font-medium">What to expect</p>
             <p>• Updates from the RUNSA Executive Council</p>
             <p>• Interactive student engagement &amp; Q&amp;A</p>
             <p>• Campus community networking at {event.venue}</p>
@@ -113,10 +104,10 @@ export function EventDetailPage() {
               type="button"
               onClick={handleRsvp}
               disabled={rsvped}
-              className={`inline-flex items-center gap-2 px-[14px] py-[10px] rounded-[9px] font-semibold text-[13px] transition cursor-pointer ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[12px] uppercase tracking-[0.14em] font-semibold transition cursor-pointer ${
                 rsvped
-                  ? 'bg-[#FBF3D5] text-[#8F6B0B] border border-[#EFE0B4]'
-                  : 'bg-[#0B2D6B] hover:bg-[#163F87] text-white'
+                  ? 'text-[#e3b83e] bg-[#e3b83e]/15'
+                  : 'bg-[#2563eb] hover:bg-[#3b82f6] text-white'
               }`}
             >
               <CheckCircle2 className="w-4 h-4" />
@@ -125,42 +116,40 @@ export function EventDetailPage() {
 
             <Link
               to="/memos"
-              className="bg-white border border-[#DCE4F0] hover:bg-[#F5F7FB] text-[#0B2D6B] font-semibold text-[13px] px-[14px] py-[10px] rounded-[9px] transition"
+              className="rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-white text-[12px] uppercase tracking-[0.14em] px-4 py-2.5 transition"
             >
               Read the campus bulletin ↗
             </Link>
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-[#E8EFFA] border border-[#D4E0F2] rounded-[15px] p-[24px] flex flex-col justify-between gap-[16px] self-start">
-          <div className="space-y-[14px]">
-            <span className="inline-block bg-white px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#0B2D6B] uppercase">
+        <div className="lg:col-span-5 rounded-2xl bg-[#090b12]/84 p-6 flex flex-col justify-between gap-5 self-start shadow-lg shadow-black/25">
+          <div className="space-y-3">
+            <span className="inline-block text-[10.5px] uppercase tracking-[0.18em] text-[#3b82f6]">
               {event.category}
             </span>
 
-            <div className="font-bold text-[30px] leading-[40px] text-[#0B1B3A]">
-              {formattedDate}
-            </div>
+            <div className="font-serif-editorial text-4xl text-white">{formattedDate}</div>
 
-            <p className="text-[15px] leading-[22px] text-[#475B7A]">
+            <p className="text-[14px] text-[#8c8c94]">
               {event.start_time}
-              {event.end_time ? ` – ${event.end_time}` : ''}  ·  {event.venue}
+              {event.end_time ? ` to ${event.end_time}` : ''} · {event.venue}
             </p>
           </div>
 
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
               to="/map"
-              className="bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[13px] px-[14px] py-[10px] rounded-[9px] transition"
+              className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[12px] uppercase tracking-[0.14em] font-semibold px-4 py-2.5 transition"
             >
               Find the campus ↗
             </Link>
 
             <a
               href={`/api/events/${event.id}/ics`}
-              className="inline-flex items-center gap-1.5 bg-white border border-[#DCE4F0] hover:bg-[#F5F7FB] text-[#0B2D6B] font-semibold text-[13px] px-[14px] py-[10px] rounded-[9px] transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-white text-[12px] uppercase tracking-[0.14em] px-4 py-2.5 transition"
             >
-              <CalendarPlus className="w-4 h-4" />
+              <CalendarPlus className="w-4 h-4 text-[#e3b83e]" />
               Add to calendar (.ics)
             </a>
           </div>

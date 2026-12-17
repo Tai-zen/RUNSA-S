@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#061614"/>
+      <stop offset="55%" stop-color="#0d3630"/>
+      <stop offset="100%" stop-color="#071019"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#g3)"/>
+  <circle cx="920" cy="220" r="170" fill="#e3b83e" fill-opacity="0.16"/>
+  <rect x="84" y="110" width="1032" height="340" rx="28" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
+  <circle cx="600" cy="280" r="90" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"/>
+  <text x="84" y="540" fill="#e3b83e" font-family="Arial, sans-serif" font-size="20" letter-spacing="4">RUN SPORTS COMPLEX</text>
+  <text x="84" y="610" fill="#ffffff" font-family="Georgia, serif" font-size="52">Vice Chancellor's Cup</text>
+  <text x="84" y="665" fill="#cbd5e1" font-family="Arial, sans-serif" font-size="24">Inter faculty championship finals and track relays</text>
+</svg>

@@ -16,47 +16,47 @@ export function ComplaintConfirmationPage() {
   }, [ticket, code]);
 
   return (
-    <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[72px] py-[46px] space-y-[22px] animate-page-enter">
-      <div className="space-y-[7px]">
-        <p className="font-bold text-[12px] leading-[17px] text-[#0B2D6B] tracking-wide">
-          STUDENT SUPPORT  /  CONFIRMATION
+    <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-6 animate-fade-in">
+      <div className="space-y-2">
+        <p className="text-[10.5px] uppercase tracking-[0.22em] text-[#e3b83e]">
+          Student Support · Confirmation
         </p>
-        <h1 className="font-bold text-[40px] sm:text-[51px] leading-[1.1] tracking-[-1.53px] text-[#0B1B3A]">
+        <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-white">
           Complaint submitted
         </h1>
-        <p className="text-[16px] leading-[23px] text-[#475B7A]">
+        <p className="text-[15px] text-white/75 font-light">
           Your welfare report has been logged with the RUNSA Secretariat.
         </p>
       </div>
 
-      {/* Receipt Card (matches Figma Complaint receipt) */}
-      <div className="bg-[#E8EFFA] border border-[#D4E0F2] rounded-[15px] p-[24px] sm:p-8 space-y-[15px]">
-        <span className="inline-block bg-white px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#0B2D6B]">
-          ✓  SUBMITTED TO WELFARE DESK
+      <div className="rounded-2xl bg-[#090b12]/84 p-7 sm:p-9 space-y-4 shadow-lg shadow-black/25">
+        <span className="inline-block rounded-lg bg-emerald-500/15 text-emerald-400 px-3 py-1 text-[10.5px] uppercase tracking-[0.16em]">
+          ✓ Submitted to Welfare Desk
         </span>
 
-        <h2 className="font-bold text-[27px] leading-[38px] text-[#0B1B3A]">
+        <h2 className="font-serif-editorial text-3xl text-white">
           {ticket?.subject || 'Campus Welfare Report'}
         </h2>
 
-        <p className="font-semibold text-[15px] text-[#0B2D6B]">
+        <p className="font-mono text-[15px] text-[#e3b83e]">
           Reference: {ticket?.tracking_code || code}
         </p>
 
-        <p className="text-[16px] leading-[23px] text-[#475B7A] max-w-3xl">
-          The RUNSA Welfare Directorate will review your submission and post updates to this reference code. Keep your reference code handy to track resolution progress.
+        <p className="text-[14.5px] leading-relaxed text-[#8c8c94] max-w-3xl font-light">
+          The RUNSA Welfare Directorate will review your submission and post updates to this
+          reference code. Keep your reference code handy to track resolution progress.
         </p>
 
-        <div className="flex flex-wrap gap-[10px] pt-2">
+        <div className="flex flex-wrap gap-3 pt-2">
           <Link
             to="/"
-            className="bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[14px] px-[16px] py-[11px] rounded-[9px] transition"
+            className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[12px] uppercase tracking-[0.14em] font-semibold px-5 py-3 transition"
           >
             Return to student hub
           </Link>
           <Link
             to="/complaints"
-            className="bg-white border border-[#DCE4F0] hover:bg-[#F5F7FB] text-[#0B2D6B] font-semibold text-[14px] px-[16px] py-[11px] rounded-[9px] transition"
+            className="rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-white text-[12px] uppercase tracking-[0.14em] px-5 py-3 transition"
           >
             Back to complaint form
           </Link>

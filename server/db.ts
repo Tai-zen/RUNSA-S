@@ -134,6 +134,18 @@ db.exec(`
     hours TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+
+  CREATE TABLE IF NOT EXISTS gallery_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Campus Life',
+    caption TEXT NOT NULL DEFAULT '',
+    event_date TEXT NOT NULL DEFAULT '',
+    photographer TEXT NOT NULL DEFAULT 'RUNSA Media',
+    image_url TEXT NOT NULL,
+    is_featured INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `);
 
 export { UPLOADS_DIR, DATA_DIR };

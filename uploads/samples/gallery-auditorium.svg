@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070d1f"/>
+      <stop offset="55%" stop-color="#0f2554"/>
+      <stop offset="100%" stop-color="#1b3a7a"/>
+    </linearGradient>
+    <radialGradient id="g1r" cx="72%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#e3b83e" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#e3b83e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#g1)"/>
+  <rect width="1200" height="800" fill="url(#g1r)"/>
+  <path d="M0 640 Q320 510 640 590 T1200 540 L1200 800 L0 800 Z" fill="#05070c" fill-opacity="0.52"/>
+  <circle cx="880" cy="240" r="140" fill="none" stroke="#e3b83e" stroke-opacity="0.4" stroke-width="2"/>
+  <circle cx="880" cy="240" r="95" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.5"/>
+  <text x="84" y="540" fill="#e3b83e" font-family="Arial, sans-serif" font-size="20" letter-spacing="4">REDEEMER'S UNIVERSITY · EDE</text>
+  <text x="84" y="610" fill="#ffffff" font-family="Georgia, serif" font-size="52">Main Auditorium</text>
+  <text x="84" y="665" fill="#cbd5e1" font-family="Arial, sans-serif" font-size="24">Opening Convocation &amp; Matriculation Assembly</text>
+</svg>

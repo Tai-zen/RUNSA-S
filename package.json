@@ -5,21 +5,24 @@
   "type": "module",
   "description": "Redeemer's University Students' Association (RUNSA) Portal - Ede, Osun State",
   "scripts": {
-    "dev": "concurrently -n API,WEB -c blue,magenta \"node --watch server/index.ts\" \"vite\"",
+    "dev": "vite build && node server/index.ts",
     "dev:server": "node --watch server/index.ts",
     "dev:client": "vite",
     "build": "vite build",
     "start": "NODE_ENV=production node server/index.ts",
+    "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@types/three": "^0.187.0",
     "express": "^5.1.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.511.0",
     "multer": "^2.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.6.0"
+    "react-router-dom": "^7.6.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.5",

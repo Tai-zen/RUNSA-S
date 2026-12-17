@@ -31,7 +31,7 @@ function ensureSampleAssets() {
   <rect x="110" y="430" width="580" height="270" rx="18" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.25"/>
   <text x="400" y="490" text-anchor="middle" fill="#F2D16B" font-family="Arial, sans-serif" font-size="22" font-weight="bold">HIGHLIGHTS</text>
   <text x="400" y="540" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22">Monday: Opening Symposium &amp; Career Fair</text>
-  <text x="400" y="585" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22">Wednesday: Inter-Faculty Marathon &amp; Football</text>
+  <text x="400" y="585" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22">Wednesday: Inter Faculty Marathon &amp; Football</text>
   <text x="400" y="630" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22">Friday: Cultural Heritage Parade &amp; Gala</text>
   <text x="400" y="675" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22">Sunday: Thanksgiving Service at Chapel</text>
   <text x="400" y="790" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="24" font-weight="bold">Venue: University Main Auditorium &amp; Sports Complex</text>
@@ -53,7 +53,7 @@ function ensureSampleAssets() {
   <text x="90" y="130" fill="#F2D16B" font-family="Arial, sans-serif" font-size="22" font-weight="bold" letter-spacing="3">RUNSA OFFICIAL CAMPUS EVENT</text>
   <text x="90" y="220" fill="#FFFFFF" font-family="Georgia, serif" font-size="54" font-weight="bold">RUNSA Innovation &amp; Leadership</text>
   <text x="90" y="290" fill="#FFFFFF" font-family="Georgia, serif" font-size="54" font-weight="bold">Summit 2026</text>
-  <text x="90" y="365" fill="#DCE7FF" font-family="Arial, sans-serif" font-size="26">Building Purpose-Driven Leaders • Redeemer's University, Ede</text>
+  <text x="90" y="365" fill="#DCE7FF" font-family="Arial, sans-serif" font-size="26">Building Purpose Driven Leaders • Redeemer's University, Ede</text>
   <rect x="90" y="430" width="380" height="72" rx="12" fill="#D4AF37"/>
   <text x="280" y="475" text-anchor="middle" fill="#071F4A" font-family="Arial, sans-serif" font-size="24" font-weight="bold">Main Auditorium • 10:00 AM</text>
 </svg>`;
@@ -69,11 +69,99 @@ function ensureSampleAssets() {
   <circle cx="690" cy="95" r="140" fill="#D4AF37" fill-opacity="0.14"/>
   <text x="54" y="96" fill="#F2D16B" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="bold" letter-spacing="2">STUDENT WELFARE</text>
   <text x="54" y="190" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="64" font-weight="800">Take a</text>
-  <text x="54" y="266" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="64" font-weight="800">well-being break.</text>
+  <text x="54" y="266" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="64" font-weight="800">wellbeing break.</text>
   <text x="54" y="340" fill="#D7E4FA" font-family="Inter, Arial, sans-serif" font-size="24">Peer support  •  Conversations  •  Resources</text>
   <rect x="54" y="395" width="320" height="56" rx="10" fill="#D4AF37"/>
   <text x="214" y="431" text-anchor="middle" fill="#071F4A" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="bold">RUNSA Welfare Directorate</text>
 </svg>`;
+
+  const gallerySvgs: Array<[string, string]> = [
+    [
+      'gallery-auditorium.svg',
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070d1f"/>
+      <stop offset="55%" stop-color="#0f2554"/>
+      <stop offset="100%" stop-color="#1b3a7a"/>
+    </linearGradient>
+    <radialGradient id="g1r" cx="72%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#e3b83e" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#e3b83e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#g1)"/>
+  <rect width="1200" height="800" fill="url(#g1r)"/>
+  <path d="M0 640 Q320 510 640 590 T1200 540 L1200 800 L0 800 Z" fill="#05070c" fill-opacity="0.52"/>
+  <circle cx="880" cy="240" r="140" fill="none" stroke="#e3b83e" stroke-opacity="0.4" stroke-width="2"/>
+  <circle cx="880" cy="240" r="95" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.5"/>
+  <text x="84" y="540" fill="#e3b83e" font-family="Arial, sans-serif" font-size="20" letter-spacing="4">REDEEMER'S UNIVERSITY · EDE</text>
+  <text x="84" y="610" fill="#ffffff" font-family="Georgia, serif" font-size="52">Main Auditorium</text>
+  <text x="84" y="665" fill="#cbd5e1" font-family="Arial, sans-serif" font-size="24">Opening Convocation &amp; Matriculation Assembly</text>
+</svg>`,
+    ],
+    [
+      'gallery-carnival.svg',
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#19100a"/>
+      <stop offset="55%" stop-color="#4d2c12"/>
+      <stop offset="100%" stop-color="#1a120b"/>
+    </linearGradient>
+    <radialGradient id="g2r" cx="25%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#e3b83e" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#e3b83e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#g2)"/>
+  <rect width="1200" height="800" fill="url(#g2r)"/>
+  <circle cx="300" cy="280" r="180" fill="#e3b83e" fill-opacity="0.1"/>
+  <circle cx="960" cy="180" r="220" fill="#3b82f6" fill-opacity="0.12"/>
+  <text x="84" y="540" fill="#e3b83e" font-family="Arial, sans-serif" font-size="20" letter-spacing="4">CULTURAL &amp; ARTS CARNIVAL</text>
+  <text x="84" y="610" fill="#ffffff" font-family="Georgia, serif" font-size="52">RUNSA Week Parade</text>
+  <text x="84" y="665" fill="#e2e8f0" font-family="Arial, sans-serif" font-size="24">Heritage showcase across faculties and halls of residence</text>
+</svg>`,
+    ],
+    [
+      'gallery-sports.svg',
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#061614"/>
+      <stop offset="55%" stop-color="#0d3630"/>
+      <stop offset="100%" stop-color="#071019"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#g3)"/>
+  <circle cx="920" cy="220" r="170" fill="#e3b83e" fill-opacity="0.16"/>
+  <rect x="84" y="110" width="1032" height="340" rx="28" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2"/>
+  <circle cx="600" cy="280" r="90" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"/>
+  <text x="84" y="540" fill="#e3b83e" font-family="Arial, sans-serif" font-size="20" letter-spacing="4">RUN SPORTS COMPLEX</text>
+  <text x="84" y="610" fill="#ffffff" font-family="Georgia, serif" font-size="52">Vice Chancellor's Cup</text>
+  <text x="84" y="665" fill="#cbd5e1" font-family="Arial, sans-serif" font-size="24">Inter faculty championship finals and track relays</text>
+</svg>`,
+    ],
+    [
+      'gallery-research.svg',
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="g4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a0f1f"/>
+      <stop offset="55%" stop-color="#17284a"/>
+      <stop offset="100%" stop-color="#080c17"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#g4)"/>
+  <circle cx="840" cy="260" r="210" fill="#3b82f6" fill-opacity="0.18"/>
+  <circle cx="720" cy="260" r="110" fill="none" stroke="#3b82f6" stroke-opacity="0.4" stroke-width="2"/>
+  <circle cx="910" cy="290" r="75" fill="none" stroke="#e3b83e" stroke-opacity="0.45" stroke-width="2"/>
+  <text x="84" y="540" fill="#3b82f6" font-family="Arial, sans-serif" font-size="20" letter-spacing="4">ACEGID &amp; COMPUTING HUB</text>
+  <text x="84" y="610" fill="#ffffff" font-family="Georgia, serif" font-size="52">Innovation &amp; Genomics</text>
+  <text x="84" y="665" fill="#cbd5e1" font-family="Arial, sans-serif" font-size="24">Student research symposium and digital design labs</text>
+</svg>`,
+    ],
+  ];
 
   const sampleFlyerPath = path.join(samplesDir, 'runsa-week-flyer.svg');
   const sampleBannerPath = path.join(samplesDir, 'leadership-summit-banner.svg');
@@ -82,6 +170,9 @@ function ensureSampleAssets() {
   fs.writeFileSync(sampleFlyerPath, flyerSvg, 'utf8');
   fs.writeFileSync(sampleBannerPath, eventBannerSvg, 'utf8');
   fs.writeFileSync(wellbeingPath, wellbeingFlyerSvg, 'utf8');
+  for (const [filename, content] of gallerySvgs) {
+    fs.writeFileSync(path.join(samplesDir, filename), content, 'utf8');
+  }
 }
 
 export function seedDatabase() {
@@ -93,7 +184,7 @@ export function seedDatabase() {
       {
         title: 'Executive Council (EC)',
         summary:
-          'Led by the RUNSA President and elected officers responsible for day-to-day student administration, welfare advocacy, academic liaison, and campus programming.',
+          'Led by the RUNSA President and elected officers responsible for day to day student administration, welfare advocacy, academic liaison, and campus programming.',
       },
       {
         title: 'Student Representative Council (SRC)',
@@ -108,7 +199,7 @@ export function seedDatabase() {
       {
         title: 'Judicial & Ethics Committee',
         summary:
-          'Upholds the RUNSA Constitution, arbitrates inter-association disputes, and ensures transparent electoral and financial conduct.',
+          'Upholds the RUNSA Constitution, arbitrates inter association disputes, and ensures transparent electoral and financial conduct.',
       },
     ]);
 
@@ -127,18 +218,18 @@ export function seedDatabase() {
       'Running with the Vision',
       '2008',
       '2025/2026 Academic Session',
-      'Your Voice, Welfare & Campus Community at Redeemer’s University, Ede',
-      'The official student representative portal for RUNSA — connect with executives, explore accredited programmes, read official memos, discover campus events, navigate Ede campus, and submit welfare reports.',
+      'Your Voice, Welfare & Campus Community at Redeemer’s University',
+      'The official student representative portal for RUNSA. Connect with executives, explore accredited programmes, read official memos, discover campus events, navigate Ede campus, and submit welfare reports.',
       '2025/2026 Second Semester Academic Calendar & Hostel Shuttle Schedule now available in Memos & Flyers.',
-      "Redeemer's University Students' Association (RUNSA) is the official, NUC-compliant umbrella student body representing all undergraduate students of Redeemer's University, Ede, Osun State. Grounded in Christian character, academic excellence, and servant leadership, RUNSA serves as the constructive bridge between students and university management.",
-      'Inaugurated on January 8, 2008, RUNSA was established to cultivate responsible student leadership in harmony with the faith-based ethos of Redeemer’s University. Following the institution’s relocation to its permanent 812-hectare campus in Ede, Osun State, RUNSA has grown into a vibrant governance, welfare, cultural, and innovation hub supporting nine faculties and thousands of scholars.',
+      "Redeemer's University Students' Association (RUNSA) is the official, NUC compliant umbrella student body representing all undergraduate students of Redeemer's University, Ede, Osun State. Grounded in Christian character, academic excellence, and servant leadership, RUNSA serves as the constructive bridge between students and university management.",
+      'Inaugurated on January 8, 2008, RUNSA was established to cultivate responsible student leadership in harmony with the faith based ethos of Redeemer’s University. Following the institution’s relocation to its permanent 812 hectare campus in Ede, Osun State, RUNSA has grown into a vibrant governance, welfare, cultural, and innovation hub supporting nine faculties and thousands of scholars.',
       'To champion student welfare, foster academic and spiritual growth, uphold transparent representation, and organize enriching campus experiences in partnership with university management.',
-      'To raise God-fearing, visionary, and socially responsible student leaders who model excellence and integrity within Redeemer’s University and beyond.',
+      'To raise God fearing, visionary, and socially responsible student leaders who model excellence and integrity within Redeemer’s University and beyond.',
       governance,
       'runsa@run.edu.ng',
       '+234 (0) 803 456 7890',
-      "RUNSA Secretariat, Student Affairs Complex, Redeemer's University, Gbongan–Oshogbo Road, P.M.B. 230, Ede, Osun State",
-      'Monday – Friday: 8:30 AM – 4:30 PM'
+      "RUNSA Secretariat, Student Affairs Complex, Redeemer's University, Gbongan Oshogbo Road, P.M.B. 230, Ede, Osun State",
+      'Monday to Friday: 8:30 AM to 4:30 PM'
     );
   }
 
@@ -175,7 +266,7 @@ export function seedDatabase() {
         'Faculty of Basic Medical Sciences',
         'Nursing Science',
         '400 Level',
-        'Coordinates female hostel welfare, health awareness campaigns, academic support clinics, and inter-faculty student initiatives.',
+        'Coordinates female hostel welfare, health awareness campaigns, academic support clinics, and inter faculty student initiatives.',
         'Every scholar deserves a safe, supportive campus environment where health and academics thrive side by side.',
         'vp.runsa@run.edu.ng',
         '',
@@ -217,7 +308,7 @@ export function seedDatabase() {
         'Faculty of Engineering & Technology',
         'Electrical & Electronics Engineering',
         '400 Level',
-        'Oversees STUWES welfare tickets, hostel maintenance follow-ups, cafeteria quality reviews, and campus power/water escalation.',
+        'Oversees STUWES welfare tickets, hostel maintenance follow ups, cafeteria quality reviews, and campus power/water escalation.',
         'Prompt action on everyday student needs is the true measure of student governance.',
         'welfare.runsa@run.edu.ng',
         '',
@@ -259,7 +350,7 @@ export function seedDatabase() {
         'Faculty of Natural Sciences',
         'Biochemistry',
         '400 Level',
-        'Directs inter-faculty football leagues, Vice-Chancellor’s Cup, RUNSA Marathon, and indoor athletics.',
+        'Directs inter faculty football leagues, Vice Chancellor’s Cup, RUNSA Marathon, and indoor athletics.',
         'Discipline on the pitch strengthens unity across all faculties.',
         'sports.runsa@run.edu.ng',
         '',
@@ -274,8 +365,8 @@ export function seedDatabase() {
         'Faculty of Social Sciences',
         'Economics',
         'Graduated',
-        'Championed the launch of the digital welfare tracking desk and expanded the RUNSA Peer Tutoring Network across all first-year courses.',
-        'Progress is a relay — we ran our leg with diligence and faith.',
+        'Championed the launch of the digital welfare tracking desk and expanded the RUNSA Peer Tutoring Network across all first year courses.',
+        'Progress is a relay; we ran our leg with diligence and faith.',
         '',
         '',
         1,
@@ -359,7 +450,7 @@ export function seedDatabase() {
         'Undergraduate',
         '5 Years',
         'NUC & Council of Legal Education Accredited',
-        'English Language, Literature-in-English, CRS/IRS, and any other Arts or Social Science subject.',
+        'English Language, Literature in English, CRS/IRS, and any other Arts or Social Science subject.',
         'Rigorous legal training combining Nigerian statutory law, jurisprudence, advocacy, and moot court practice rooted in ethical integrity.',
         'Legal Practitioner, Corporate Counsel, Judicial Officer, Policy Analyst, Arbitrator',
       ],
@@ -391,7 +482,7 @@ export function seedDatabase() {
         'NUC Full Accreditation',
         'English Language, Mathematics, Physics, and any other Science subject.',
         'Focuses on enterprise IT infrastructure, web & mobile systems, database administration, and digital transformation.',
-        'IT Consultant, Cloud Administrator, Full-Stack Developer, Systems Analyst',
+        'IT Consultant, Cloud Administrator, Full Stack Developer, Systems Analyst',
       ],
       [
         'B.Eng. Civil Engineering',
@@ -450,7 +541,7 @@ export function seedDatabase() {
         '5 Years',
         'NUC Accredited',
         'English Language, Biology, Chemistry, and Physics.',
-        'Rehabilitation sciences, musculoskeletal therapy, neuro-rehabilitation, and sports physiotherapy.',
+        'Rehabilitation sciences, musculoskeletal therapy, neuro rehabilitation, and sports physiotherapy.',
         'Clinical Physiotherapist, Sports Rehabilitation Specialist, Ergonomics Consultant',
       ],
       [
@@ -460,7 +551,7 @@ export function seedDatabase() {
         '4 Years',
         'NUC Full Accreditation',
         'English Language, Biology, Chemistry, and Physics.',
-        'Molecular biology, enzymology, nutritional biochemistry, and biotechnology research in well-equipped laboratories.',
+        'Molecular biology, enzymology, nutritional biochemistry, and biotechnology research in well equipped laboratories.',
         'Biochemist, Pharmaceutical Researcher, Quality Control Analyst, Biotech Specialist',
       ],
       [
@@ -499,7 +590,7 @@ export function seedDatabase() {
         'Undergraduate',
         '4 Years',
         'NUC Full Accreditation',
-        'English Language, Literature-in-English, and two Social Science or Arts subjects.',
+        'English Language, Literature in English, and two Social Science or Arts subjects.',
         'Journalism, broadcast production, digital media, public relations, and strategic corporate communication.',
         'Broadcast Journalist, PR Strategist, Digital Media Producer, Corporate Communications Lead',
       ],
@@ -529,7 +620,7 @@ export function seedDatabase() {
         'Undergraduate',
         '4 Years',
         'NUC Full Accreditation',
-        'English Language, Literature-in-English, and two Arts/Social Science subjects.',
+        'English Language, Literature in English, and two Arts/Social Science subjects.',
         'Stage performance, directing, screenwriting, cinematography, and cultural media production.',
         'Film Director, Actor, Screenwriter, Stage Producer, Creative Director',
       ],
@@ -557,7 +648,7 @@ export function seedDatabase() {
         'M.Sc. / Ph.D. Molecular Biology & Genomics',
         'Faculty of Natural Sciences',
         'Postgraduate',
-        '2–4 Years',
+        '2 to 4 Years',
         'NUC & World Bank ACEGID Supported',
         'Relevant Bachelor’s degree (minimum Second Class Lower) and transcript.',
         'Advanced postgraduate genomics, bioinformatics, and infectious disease diagnostics research at Redeemer’s University.',
@@ -584,7 +675,7 @@ export function seedDatabase() {
       'Event Flyer',
       'RUNSA/SOC/2026/019',
       'Office of the Social & Cultural Director',
-      'Official schedule and guidelines for the 2026 RUNSA Cultural & Arts Carnival, Inter-Faculty Marathon, and Career Symposium across the Ede Campus.',
+      'Official schedule and guidelines for the 2026 RUNSA Cultural & Arts Carnival, Inter Faculty Marathon, and Career Symposium across the Ede Campus.',
       '/uploads/samples/runsa-week-flyer.svg',
       'runsa-week-flyer.svg',
       'image',
@@ -597,7 +688,7 @@ export function seedDatabase() {
       'Official Memo',
       'RUNSA/GEN/2026/042',
       'Office of the General Secretary',
-      'Students are notified of the updated campus shuttle dispatch intervals between the Main Gate, Academic Blocks, and Halls of Residence (6:45 AM – 9:30 PM daily).',
+      'Students are notified of the updated campus shuttle dispatch intervals between the Main Gate, Academic Blocks, and Halls of Residence (6:45 AM to 9:30 PM daily).',
       '',
       '',
       'none',
@@ -606,11 +697,11 @@ export function seedDatabase() {
     );
 
     insertMemo.run(
-      'Call for Submissions: STUWES Mid-Semester Hostel & Cafeteria Audit',
+      'Call for Submissions: STUWES Mid Semester Hostel & Cafeteria Audit',
       'Welfare Notice',
       'RUNSA/WEL/2026/011',
       'RUNSA Welfare Directorate',
-      'All Hall Representatives and students experiencing plumbing, electrical, or Wi-Fi issues in hostels are encouraged to log tickets via the Complaints Portal for immediate escalation.',
+      'All Hall Representatives and students experiencing plumbing, electrical, or WiFi issues in hostels are encouraged to log tickets via the Complaints Portal for immediate escalation.',
       '',
       '',
       'none',
@@ -623,7 +714,7 @@ export function seedDatabase() {
       'SRC Bulletin',
       'RUNSA/SRC/2026/008',
       'Clerk of the Student Representative Council',
-      'Notice of open gallery plenary sitting at the Student Affairs Auditorium. Faculty senators will review the 2025/2026 mid-year budget report and student club grants.',
+      'Notice of open gallery plenary sitting at the Student Affairs Auditorium. Faculty senators will review the 2025/2026 mid year budget report and student club grants.',
       '',
       '',
       'none',
@@ -670,14 +761,14 @@ export function seedDatabase() {
     );
 
     insertEvent.run(
-      'Vice-Chancellor’s Cup Inter-Faculty Football Final',
+      'Vice Chancellor’s Cup Inter Faculty Football Final',
       'Sports',
       '2027-01-14',
       '03:30 PM',
       '06:00 PM',
       'RUN Sports Complex Main Pitch',
       'RUNSA Sports Directorate',
-      'Championship match between Faculty of Engineering & Technology and Faculty of Social Sciences, preceded by the 4x100m inter-hall relay.',
+      'Championship match between Faculty of Engineering & Technology and Faculty of Social Sciences, preceded by the 4x100m inter hall relay.',
       '',
       0,
       132
@@ -709,7 +800,7 @@ export function seedDatabase() {
     `);
 
     insertComplaint.run(
-      'RUNSA-26-1042',
+      'RUNSA261042',
       'Anonymous',
       '',
       '',
@@ -727,7 +818,7 @@ export function seedDatabase() {
     );
 
     insertComplaint.run(
-      'RUNSA-26-1089',
+      'RUNSA261089',
       'Toluwanimi Adeoye',
       'RUN/CMP/23/14502',
       'adeoye.t@run.edu.ng',
@@ -735,8 +826,8 @@ export function seedDatabase() {
       0,
       'ICT & Student Portal',
       'Medium',
-      'Eduroam Wi-Fi drop-offs in New Lecture Theatre',
-      'Campus Wi-Fi disconnects every 15 minutes during afternoon software engineering lectures in Lecture Theatre B.',
+      'Eduroam WiFi drop offs in New Lecture Theatre',
+      'Campus WiFi disconnects every 15 minutes during afternoon software engineering lectures in Lecture Theatre B.',
       'Faculty of Computing Lecture Theatre B',
       'In Review',
       'Escalated to the Directorate of ICT. Access point firmware inspection scheduled for this Friday.',
@@ -745,7 +836,7 @@ export function seedDatabase() {
     );
 
     insertComplaint.run(
-      'RUNSA-26-1104',
+      'RUNSA261104',
       'Anonymous',
       '',
       '',
@@ -776,7 +867,7 @@ export function seedDatabase() {
         'Landmark',
         7.6762,
         4.4561,
-        'Primary university entrance off Gbongan–Oshogbo Road, Ede, Osun State. Campus security check and shuttle terminal.',
+        'Primary university entrance off Gbongan Oshogbo Road, Ede, Osun State. Campus security check and shuttle terminal.',
         'Open 24 Hours',
       ],
       [
@@ -784,8 +875,8 @@ export function seedDatabase() {
         'Governance',
         7.6810,
         4.4581,
-        'Central administrative hub housing the Vice-Chancellor’s Office, Registry, Bursary, and Senate Chamber.',
-        'Mon – Fri: 8:00 AM – 4:00 PM',
+        'Central administrative hub housing the Vice Chancellor’s Office, Registry, Bursary, and Senate Chamber.',
+        'Mon to Fri: 8:00 AM to 4:00 PM',
       ],
       [
         'RUNSA Secretariat & Student Affairs Complex',
@@ -793,7 +884,7 @@ export function seedDatabase() {
         7.6818,
         4.4572,
         'Official headquarters of the Redeemer’s University Students’ Association (RUNSA), SRC Chamber, and STUWES Welfare Desk.',
-        'Mon – Fri: 8:30 AM – 4:30 PM',
+        'Mon to Fri: 8:30 AM to 4:30 PM',
       ],
       [
         'University Main Auditorium & Chapel',
@@ -801,15 +892,15 @@ export function seedDatabase() {
         7.6802,
         4.4590,
         'Venue for Chapel services, Matriculation, Convocation, RUNSA Week, and major university conferences.',
-        '6:00 AM – 9:00 PM',
+        '6:00 AM to 9:00 PM',
       ],
       [
         'Tekena Tamuno University Library',
         'Academic',
         7.6814,
         4.4596,
-        'Main academic library featuring quiet reading halls, e-library workstations, law reference wing, and postgraduate study rooms.',
-        'Mon – Sat: 8:00 AM – 10:00 PM',
+        'Main academic library featuring quiet reading halls, digital library workstations, law reference wing, and postgraduate study rooms.',
+        'Mon to Sat: 8:00 AM to 10:00 PM',
       ],
       [
         'Faculty of Natural Sciences & ACEGID Research Hub',
@@ -817,7 +908,7 @@ export function seedDatabase() {
         7.6826,
         4.4589,
         'Houses Biochemistry, Microbiology, and the African Centre of Excellence for Genomics of Infectious Diseases (ACEGID).',
-        'Mon – Fri: 8:00 AM – 6:00 PM',
+        'Mon to Fri: 8:00 AM to 6:00 PM',
       ],
       [
         'Faculty of Computing, Law & Management Complex',
@@ -825,7 +916,7 @@ export function seedDatabase() {
         7.6806,
         4.4566,
         'Academic lecture theatres, Moot Courtroom, Computer Science labs, and Management Sciences faculty offices.',
-        'Mon – Fri: 8:00 AM – 6:00 PM',
+        'Mon to Fri: 8:00 AM to 6:00 PM',
       ],
       [
         'University Health Centre',
@@ -840,7 +931,7 @@ export function seedDatabase() {
         'Hostel',
         7.6834,
         4.4564,
-        'Undergraduate residential halls, student cafeteria plaza, mini-mart, and evening study gazebos.',
+        'Undergraduate residential halls, student cafeteria plaza, mini mart, and evening study gazebos.',
         'Curfew: 10:00 PM',
       ],
       [
@@ -849,12 +940,82 @@ export function seedDatabase() {
         7.6788,
         4.4604,
         'Standard football pitch, athletics track, basketball and volleyball courts hosting RUNSA Cup and University Games.',
-        '6:00 AM – 7:00 PM',
+        '6:00 AM to 7:00 PM',
       ],
     ];
 
     for (const row of landmarks) {
       insertLandmark.run(...row);
+    }
+  }
+
+  const galleryCount = db.prepare('SELECT COUNT(*) as count FROM gallery_items').get() as { count: number };
+  if (galleryCount.count === 0) {
+    const insertGallery = db.prepare(`
+      INSERT INTO gallery_items (
+        title, category, caption, event_date, photographer, image_url, is_featured
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const gallerySeed: Array<[string, string, string, string, string, string, number]> = [
+      [
+        'Main Auditorium Assembly',
+        'Campus Life',
+        'Students and faculty gathered at the University Main Auditorium for the opening academic session convocation.',
+        '2026-10-18',
+        'RUNSA Press & Media',
+        '/uploads/samples/gallery-auditorium.svg',
+        1,
+      ],
+      [
+        'RUNSA Cultural Heritage Parade',
+        'RUNSA Week',
+        'Colourful cultural procession across the Ede campus celebrating unity across all nine faculties.',
+        '2026-11-14',
+        'Office of the PRO',
+        '/uploads/samples/gallery-carnival.svg',
+        1,
+      ],
+      [
+        'Innovation & Leadership Summit',
+        'Leadership',
+        'Alumni founders, student executives, and keynote speakers sharing practical insights on career and service.',
+        '2026-12-01',
+        'RUNSA Media Unit',
+        '/uploads/samples/leadership-summit-banner.svg',
+        1,
+      ],
+      [
+        'Vice Chancellor’s Cup Finals',
+        'Sports',
+        'High energy football and athletics championship afternoon at the RUN Sports Complex main pitch.',
+        '2026-11-28',
+        'Sports Directorate',
+        '/uploads/samples/gallery-sports.svg',
+        0,
+      ],
+      [
+        'ACEGID & Computing Research Showcase',
+        'Academics & Research',
+        'Undergraduate scholars presenting software engineering builds and molecular biology posters.',
+        '2026-11-10',
+        'Academic Unit',
+        '/uploads/samples/gallery-research.svg',
+        0,
+      ],
+      [
+        'Student Wellbeing Week',
+        'Campus Life',
+        'Peer support circles and wellness outreach organised by the RUNSA Welfare Directorate.',
+        '2026-10-25',
+        'Welfare Directorate',
+        '/uploads/samples/campus-wellbeing-flyer.svg',
+        0,
+      ],
+    ];
+
+    for (const row of gallerySeed) {
+      insertGallery.run(...row);
     }
   }
 }

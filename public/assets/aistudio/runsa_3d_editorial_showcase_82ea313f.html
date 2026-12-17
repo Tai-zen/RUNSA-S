@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RUNSA — Redeemer's University Students' Association</title>
+
+  <!-- Google Fonts: Cormorant Garamond (Editorial Serif) & Inter (Tracked UI Sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js (r128) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #000000;
+      --text-primary: #ffffff;
+      --text-muted: #8c8c94;
+      --hairline: rgba(255, 255, 255, 0.08);
+      --accent: #3b82f6;
+      --accent-deep: #2563eb;
+      --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-exit: cubic-bezier(0.65, 0, 0.35, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .font-sans-ui {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Persistent vertical hairline grid */
+    .grid-hairline {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background-color: var(--hairline);
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    /* Desktop 5-column lines (19%, 39%, 59%, 79%) */
+    .grid-line-1 { left: 19%; }
+    .grid-line-2 { left: 39%; }
+    .grid-line-3 { left: 59%; }
+    .grid-line-4 { left: 79%; }
+
+    @media (max-width: 767px) {
+      .grid-line-1 { left: 12%; }
+      .grid-line-2 { display: none; }
+      .grid-line-3 { display: none; }
+      .grid-line-4 { left: 88%; }
+    }
+
+    /* Glowing White Halo Ring (Layer behind WebGL Canvas) */
+    #halo-ring {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 490px;
+      height: 490px;
+      margin-left: -245px;
+      margin-top: -245px;
+      border-radius: 50%;
+      border: 11px solid #ffffff;
+      box-shadow:
+        0 0 32px rgba(255, 255, 255, 0.45),
+        inset 0 0 18px rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+      z-index: 10;
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 0.96;
+      transition:
+        transform 1.6s var(--ease-editorial),
+        opacity 1.2s ease,
+        border-width 1.4s ease;
+      will-change: transform, opacity;
+    }
+
+    @media (max-width: 1024px) {
+      #halo-ring {
+        width: 390px;
+        height: 390px;
+        margin-left: -195px;
+        margin-top: -195px;
+        border-width: 9px;
+      }
+    }
+
+    @media (max-width: 767px) {
+      #halo-ring {
+        width: 250px;
+        height: 250px;
+        margin-left: -125px;
+        margin-top: -125px;
+        border-width: 7px;
+      }
+    }
+
+    /* WebGL Canvas Container */
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    #webgl-container.orbit-active {
+      pointer-events: auto;
+      cursor: grab;
+    }
+
+    #webgl-container.orbit-active:active {
+      cursor: grabbing;
+    }
+
+    #webgl-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 2.5D Fallback Crest */
+    #fallback-crest {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 260px;
+      height: 330px;
+      margin-left: -130px;
+      margin-top: -165px;
+      z-index: 20;
+      pointer-events: none;
+      transition: transform 1.6s var(--ease-editorial), opacity 1s ease;
+      transform-style: preserve-3d;
+    }
+
+    /* Left Progress Rail */
+    .rail-dot {
+      display: flex;
+      align-items: center;
+      height: 18px;
+      cursor: pointer;
+      padding-right: 12px;
+      background: transparent;
+      border: none;
+    }
+
+    .rail-indicator {
+      display: block;
+      width: 4px;
+      height: 4px;
+      border-radius: 9999px;
+      background-color: rgba(255, 255, 255, 0.85);
+      transition:
+        width 0.55s var(--ease-editorial),
+        height 0.55s var(--ease-editorial),
+        background-color 0.4s ease,
+        border-radius 0.4s ease;
+    }
+
+    .rail-dot:hover .rail-indicator {
+      background-color: #ffffff;
+    }
+
+    .rail-dot.active .rail-indicator {
+      width: 24px;
+      height: 2px;
+      border-radius: 1px;
+      background-color: var(--accent);
+    }
+
+    /* Slide Scenes Container */
+    .slide-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: visibility 0s linear 0.9s, opacity 0.4s ease;
+    }
+
+    .slide-scene.is-active {
+      opacity: 1;
+      visibility: visible;
+      transition: visibility 0s linear 0s, opacity 0.35s ease;
+    }
+
+    /* Exiting vertical upward slide */
+    .slide-block {
+      will-change: transform, opacity;
+      transition:
+        transform 0.95s var(--ease-exit),
+        opacity 0.72s var(--ease-exit);
+    }
+
+    .slide-scene.is-exiting .slide-block {
+      transform: translate3d(0, -100px, 0) !important;
+      opacity: 0 !important;
+    }
+
+    .slide-scene:not(.is-active):not(.is-exiting) .slide-block {
+      transform: translate3d(0, 26px, 0);
+      opacity: 0;
+    }
+
+    .slide-scene.is-active .slide-block {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+
+    /* Signature Horizontal Character-by-Character Reveal */
+    .char-reveal {
+      display: inline-block;
+      opacity: 0;
+      filter: blur(4px);
+      transform: translateX(-6px);
+      transition:
+        opacity 0.65s var(--ease-editorial),
+        filter 0.65s var(--ease-editorial),
+        transform 0.65s var(--ease-editorial);
+      will-change: opacity, filter, transform;
+    }
+
+    .slide-scene.is-active .char-reveal.is-shown {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateX(0);
+    }
+
+    /* Body copy fade & gentle settle */
+    .body-reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      transition:
+        opacity 0.9s var(--ease-editorial),
+        transform 0.9s var(--ease-editorial);
+    }
+
+    .slide-scene.is-active .body-reveal.is-shown {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Scroll cue gentle bounce */
+    @keyframes subtlePulseDown {
+      0%, 100% { transform: translateY(0); opacity: 0.55; }
+      50% { transform: translateY(5px); opacity: 1; }
+    }
+    .scroll-arrow {
+      animation: subtlePulseDown 2.4s ease-in-out infinite;
+    }
+
+    /* Obsidian Glass Drawers & Overlays */
+    .obsidian-glass {
+      background: rgba(4, 4, 6, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .drawer-panel {
+      transform: translateX(100%);
+      transition: transform 0.65s var(--ease-editorial);
+    }
+
+    .drawer-panel.is-open {
+      transform: translateX(0);
+    }
+
+    .drawer-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Custom subtle scrollbar inside drawers */
+    .editorial-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .editorial-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .editorial-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+    }
+    .editorial-scroll::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    /* Hairline pill buttons */
+    .hairline-pill {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+      color: #ffffff;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 9px 16px;
+      border-radius: 9999px;
+      transition: border-color 0.3s ease, color 0.3s ease, background-color 0.3s ease;
+      cursor: pointer;
+    }
+
+    .hairline-pill:hover,
+    .hairline-pill.is-active {
+      border-color: var(--accent);
+      color: #ffffff;
+      background: rgba(37, 99, 235, 0.18);
+    }
+
+    /* Action rows on Slide 4 */
+    .connect-row {
+      border-top: 1px solid rgba(255, 255, 255, 0.11);
+      transition: border-color 0.3s ease;
+    }
+    .connect-row:last-child {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+    }
+    .connect-row:hover {
+      border-top-color: rgba(59, 130, 246, 0.6);
+    }
+    .connect-row:hover .connect-title {
+      color: var(--accent);
+    }
+    .connect-row:hover .connect-arrow {
+      transform: translateX(5px);
+      color: var(--accent);
+    }
+
+    /* Orbit Mode hides slide text cleanly */
+    body.orbit-mode .slide-scene,
+    body.orbit-mode #left-rail,
+    body.orbit-mode #slide-counter {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transition: opacity 0.5s ease;
+    }
+
+    /* Menu overlay */
+    #menu-overlay {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s var(--ease-editorial);
+    }
+    #menu-overlay.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body class="bg-black text-white selection:bg-blue-600/40 selection:text-white">
+
+  <!-- =========================================================
+       LAYER 1: GLOWING WHITE HALO RING (Behind 3D WebGL Canvas)
+       ========================================================= -->
+  <div id="halo-ring" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       LAYER 2: THREE.JS TRANSPARENT WEBGL CANVAS
+       ========================================================= -->
+  <div id="webgl-container" aria-label="3D Redeemer's University Students' Association Emblem"></div>
+
+  <!-- Fallback 2.5D Metallic Shield (only displayed if WebGL fails) -->
+  <div id="fallback-crest" aria-hidden="true">
+    <svg viewBox="0 0 320 400" class="w-full h-full drop-shadow-[0_20px_50px_rgba(0,0,0,0.9)]">
+      <defs>
+        <linearGradient id="goldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f7dc7e" />
+          <stop offset="45%" stop-color="#d4a02c" />
+          <stop offset="100%" stop-color="#7c5b10" />
+        </linearGradient>
+        <linearGradient id="royalFace" x1="50%" y1="0%" x2="50%" y2="100%">
+          <stop offset="0%" stop-color="#0b4197" />
+          <stop offset="55%" stop-color="#072b66" />
+          <stop offset="100%" stop-color="#03163b" />
+        </linearGradient>
+      </defs>
+      <path d="M18,22 Q160,12 302,22 L302,240 Q296,336 160,388 Q24,336 18,240 Z" fill="url(#goldRim)" />
+      <path d="M29,33 Q160,24 291,33 L291,238 Q285,326 160,374 Q35,326 29,238 Z" fill="#ffffff" />
+      <path d="M35,39 Q160,30 285,39 L285,236 Q279,319 160,366 Q41,319 35,236 Z" fill="url(#royalFace)" />
+      <text x="160" y="92" text-anchor="middle" fill="#ffffff" font-family="Cormorant Garamond, serif" font-size="30" font-weight="600" letter-spacing="3">REDEEMER'S</text>
+      <text x="160" y="124" text-anchor="middle" fill="#ffffff" font-family="Cormorant Garamond, serif" font-size="28" font-weight="600" letter-spacing="4">UNIVERSITY</text>
+      <path d="M150,210 L170,210 L163,262 L157,262 Z" fill="#ffffff" />
+      <path d="M160,152 C175,172 182,190 164,206 C158,195 148,186 160,152 Z" fill="#f7c948" />
+      <text x="160" y="294" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="13" font-weight="500" letter-spacing="2">ONE</text>
+      <text x="160" y="310" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="13" font-weight="500" letter-spacing="2">BODY,</text>
+      <text x="160" y="326" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="13" font-weight="500" letter-spacing="2">ONE</text>
+      <text x="160" y="342" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="13" font-weight="500" letter-spacing="2">VISION</text>
+    </svg>
+  </div>
+
+  <!-- =========================================================
+       LAYER 3: PERSISTENT ARCHITECTURAL VERTICAL HAIRLINE GRID
+       ========================================================= -->
+  <div class="grid-hairline grid-line-1" aria-hidden="true"></div>
+  <div class="grid-hairline grid-line-2" aria-hidden="true"></div>
+  <div class="grid-hairline grid-line-3" aria-hidden="true"></div>
+  <div class="grid-hairline grid-line-4" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       LAYER 5: FIXED TOP NAVIGATION BAR (Transparent, Zero Box)
+       ========================================================= -->
+  <header class="fixed top-0 left-0 right-0 z-40 h-20 flex items-center justify-between px-6 md:px-10 pointer-events-none">
+    <!-- Left Wordmark -->
+    <a
+      href="#home"
+      onclick="event.preventDefault(); goToSlide(0);"
+      class="pointer-events-auto font-serif-editorial text-[20px] md:text-[22px] tracking-[0.22em] font-medium text-white hover:text-blue-400 transition-colors"
+    >
+      RUNSA
+    </a>
+
+    <!-- Center-Left Tracked Navigation Links -->
+    <nav class="hidden md:flex items-center gap-8 lg:gap-11 absolute left-[19%] pl-6 pointer-events-auto" aria-label="Primary sections">
+      <button data-nav-idx="0" class="nav-link text-[10px] lg:text-[11px] tracking-[0.18em] uppercase font-normal transition-colors text-[#3b82f6]">
+        Home
+      </button>
+      <button data-nav-idx="1" class="nav-link text-[10px] lg:text-[11px] tracking-[0.18em] uppercase font-normal transition-colors text-white/75 hover:text-white">
+        Pillars
+      </button>
+      <button data-nav-idx="2" class="nav-link text-[10px] lg:text-[11px] tracking-[0.18em] uppercase font-normal transition-colors text-white/75 hover:text-white">
+        Emblem
+      </button>
+      <button data-nav-idx="3" class="nav-link text-[10px] lg:text-[11px] tracking-[0.18em] uppercase font-normal transition-colors text-white/75 hover:text-white">
+        Connect
+      </button>
+    </nav>
+
+    <!-- Far Right 3×3 Dot-Grid Menu Button -->
+    <button
+      id="menu-toggle-btn"
+      aria-label="Open menu"
+      class="pointer-events-auto group p-2.5 -mr-2.5 grid grid-cols-3 gap-[4px] focus:outline-none"
+    >
+      <span class="w-[3.5px] h-[3.5px] bg-white group-hover:bg-[#3b82f6] transition-colors"></span>
+      <span class="w-[3.5px] h-[3.5px] bg-white group-hover:bg-[#3b82f6] transition-colors"></span>
+      <span class="w-[3.5px] h-[3.5px] bg-white group-hover:bg-[#3b82f6] transition-colors"></span>
+      <span class="w-[3.5px] h-[3.5px] bg-white group-hover:bg-[#3b82f6] transition-colors"></span>
+      <span class="w-[3.5px] h-[3.5px] bg-white group-hover:bg-[#3b82f6] transition-colors"></span>
+      <span class="w-[3.5px] h-[3.5px] bg-white group-hover:bg-[#3b82f6] transition-colors"></span>
+      <span class="w-[3.5px] h-[3.5px] bg-white group-hover:bg-[#3b82f6] transition-colors"></span>
+      <span class="w-[3.5px] h-[3.5px] bg-white group-hover:bg-[#3b82f6] transition-colors"></span>
+      <span class="w-[3.5px] h-[3.5px] bg-white group-hover:bg-[#3b82f6] transition-colors"></span>
+    </button>
+  </header>
+
+  <!-- =========================================================
+       FIXED LEFT PROGRESS RAIL
+       ========================================================= -->
+  <aside
+    id="left-rail"
+    class="fixed left-5 md:left-9 top-1/2 -translate-y-1/2 z-40 flex flex-col gap-3 pointer-events-auto transition-opacity duration-500"
+    aria-label="Slide progress"
+  >
+    <button class="rail-dot active" data-rail-idx="0" aria-label="Go to slide 1: Home">
+      <span class="rail-indicator"></span>
+    </button>
+    <button class="rail-dot" data-rail-idx="1" aria-label="Go to slide 2: Pillars">
+      <span class="rail-indicator"></span>
+    </button>
+    <button class="rail-dot" data-rail-idx="2" aria-label="Go to slide 3: Emblem">
+      <span class="rail-indicator"></span>
+    </button>
+    <button class="rail-dot" data-rail-idx="3" aria-label="Go to slide 4: Connect">
+      <span class="rail-indicator"></span>
+    </button>
+  </aside>
+
+  <!-- =========================================================
+       FIXED BOTTOM-LEFT SLIDE COUNTER
+       ========================================================= -->
+  <div
+    id="slide-counter"
+    class="fixed bottom-6 left-6 md:left-10 z-40 pointer-events-none text-[10px] tracking-[0.22em] text-white/55 font-light transition-opacity duration-500"
+  >
+    <span id="counter-current" class="text-white">01</span> / 04
+  </div>
+
+  <!-- =========================================================
+       LAYER 4: SLIDE 1 — HOME (HERO EXHIBIT)
+       ========================================================= -->
+  <section id="slide-0" class="slide-scene is-active" aria-label="Home">
+    <div class="w-full h-full relative flex flex-col justify-end md:justify-center pb-20 md:pb-0">
+      <div class="slide-block w-full relative px-7 md:px-0 md:mt-24">
+        <!-- Desktop: right-aligned to central hairline line (59%) with body tucked to its right -->
+        <div class="flex flex-col md:flex-row md:items-end w-full">
+          <div class="md:w-[59%] md:pr-9 text-left md:text-right">
+            <p class="body-reveal text-[9px] md:text-[10px] uppercase tracking-[0.24em] text-white/60 mb-3 md:mb-4">
+              Redeemer's University · Students' Association
+            </p>
+            <h1
+              class="font-serif-editorial font-normal text-white leading-[0.94] tracking-[-0.015em] text-[52px] sm:text-[64px] md:text-[76px] lg:text-[92px]"
+              data-split-chars
+            >
+              One Body,<br />One Vision
+            </h1>
+          </div>
+
+          <div class="md:w-[24%] md:pl-8 mt-4 md:mt-0 md:pb-3 max-w-[300px]">
+            <p class="body-reveal text-[12px] md:text-[12.5px] leading-[1.7] text-[#8c8c94] font-light">
+              The official representative body of Redeemer's University students in Ede — advancing academic excellence, collective welfare, transparent governance, and vibrant campus unity.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Minimal Bottom-Center SCROLL Cue -->
+      <div class="slide-block fixed bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 pointer-events-none">
+        <span class="text-[9px] uppercase tracking-[0.28em] text-white/50">Scroll</span>
+        <svg class="scroll-arrow w-3 h-4 text-white/60" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1">
+          <line x1="6" y1="0" x2="6" y2="14"></line>
+          <polyline points="2,10 6,14 10,10"></polyline>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       LAYER 4: SLIDE 2 — PILLARS (THREE EDITORIAL SPEC BLOCKS)
+       ========================================================= -->
+  <section id="slide-1" class="slide-scene" aria-label="Pillars">
+    <div class="w-full h-full flex flex-col justify-end md:justify-center pb-16 md:pb-0 pt-24 md:pt-12">
+      <div class="px-8 md:px-0 md:pl-[19%] md:ml-7 max-w-[540px] space-y-6 md:space-y-9">
+        <!-- Block 1 -->
+        <div class="slide-block">
+          <h2
+            class="font-serif-editorial font-normal text-white text-[34px] sm:text-[40px] md:text-[46px] leading-[1.05] tracking-[-0.01em] mb-2"
+            data-split-chars
+          >
+            Student Mandate
+          </h2>
+          <p class="body-reveal text-[12px] md:text-[12.5px] leading-[1.68] text-[#8c8c94] font-light max-w-[360px]">
+            Representing every voice across colleges and hostels, turning student priorities into coordinated advocacy and practical campus outcomes.
+          </p>
+        </div>
+
+        <!-- Block 2 -->
+        <div class="slide-block" style="transition-delay: 0.08s;">
+          <h2
+            class="font-serif-editorial font-normal text-white text-[34px] sm:text-[40px] md:text-[46px] leading-[1.05] tracking-[-0.01em] mb-2"
+            data-split-chars
+          >
+            Secretariat 2.0
+          </h2>
+          <p class="body-reveal text-[12px] md:text-[12.5px] leading-[1.68] text-[#8c8c94] font-light max-w-[360px]">
+            Modern digital governance built for continuity: searchable archives, QR attendance registries, traceable complaint tracking, and transparent handover records.
+          </p>
+        </div>
+
+        <!-- Block 3 -->
+        <div class="slide-block" style="transition-delay: 0.16s;">
+          <h2
+            class="font-serif-editorial font-normal text-white text-[34px] sm:text-[40px] md:text-[46px] leading-[1.05] tracking-[-0.01em] mb-2"
+            data-split-chars
+          >
+            Ede Campus, Osun
+          </h2>
+          <p class="body-reveal text-[12px] md:text-[12.5px] leading-[1.68] text-[#8c8c94] font-light max-w-[360px]">
+            Anchored at Redeemer's University — uniting life across Sapetro, the Auditorium, Unity Field, lecture halls, cafeterias, and residential hostels.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       LAYER 4: SLIDE 3 — EMBLEM (STORY OF THE CREST)
+       ========================================================= -->
+  <section id="slide-2" class="slide-scene" aria-label="Emblem">
+    <div class="w-full h-full flex flex-col justify-end pb-14 md:pb-16">
+      <div class="w-full px-8 md:px-0 flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-0">
+        <!-- Lower-left monumental serif headline -->
+        <div class="slide-block md:pl-[19%] md:ml-7 md:w-[56%]">
+          <p class="body-reveal text-[9px] md:text-[10px] uppercase tracking-[0.24em] text-[#3b82f6] mb-3">
+            Symbolism &amp; Heritage
+          </p>
+          <h2
+            class="font-serif-editorial font-normal text-white text-[42px] sm:text-[54px] md:text-[62px] lg:text-[72px] leading-[0.96] tracking-[-0.015em]"
+            data-split-chars
+          >
+            Forged in unity,<br />guided by a<br />shared torch
+          </h2>
+        </div>
+
+        <!-- Bottom-right two narrow body columns -->
+        <div class="slide-block flex flex-col sm:flex-row gap-5 md:gap-8 md:w-[40%] md:pr-[8%] md:pb-2">
+          <p class="body-reveal text-[11.5px] md:text-[12px] leading-[1.68] text-[#8c8c94] font-light sm:w-1/2">
+            The sculpted golden flame signifies enlightenment, purpose, and principled student leadership rising above a global map anchored on Africa.
+          </p>
+          <p class="body-reveal text-[11.5px] md:text-[12px] leading-[1.68] text-[#8c8c94] font-light sm:w-1/2" style="transition-delay: 0.22s;">
+            Surrounded by golden stars over four stepped foundations, the crest binds every generation of students under one enduring promise: One Body, One Vision.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       LAYER 4: SLIDE 4 — CONNECT (INTERACTIVE CLOSE & CONTROLS)
+       ========================================================= -->
+  <section id="slide-3" class="slide-scene" aria-label="Connect">
+    <div class="w-full h-full flex flex-col justify-end md:justify-center pb-20 md:pb-0 pt-20">
+      <div class="px-8 md:px-0 md:pl-[19%] md:ml-7 max-w-[490px]">
+        <div class="slide-block mb-6 md:mb-8">
+          <p class="body-reveal text-[9px] md:text-[10px] uppercase tracking-[0.24em] text-white/55 mb-2.5">
+            Governance &amp; Access
+          </p>
+          <h2
+            class="font-serif-editorial font-normal text-white text-[44px] sm:text-[56px] md:text-[64px] leading-[0.95] tracking-[-0.015em]"
+            data-split-chars
+          >
+            Built for<br />every student
+          </h2>
+        </div>
+
+        <!-- 4 Ultra-Minimal Hairline Action Rows -->
+        <div class="slide-block pointer-events-auto" style="transition-delay: 0.1s;">
+          <button
+            onclick="openDrawer('council')"
+            class="connect-row w-full py-3.5 md:py-4 flex items-center justify-between text-left group"
+          >
+            <div>
+              <div class="connect-title text-[10px] md:text-[11px] uppercase tracking-[0.2em] text-white transition-colors">
+                Executive Council
+              </div>
+              <div class="text-[11px] text-[#8c8c94] font-light mt-0.5">
+                Representative offices &amp; directorates
+              </div>
+            </div>
+            <span class="connect-arrow text-white/55 text-sm transition-all duration-300">→</span>
+          </button>
+
+          <button
+            onclick="openDrawer('secretariat')"
+            class="connect-row w-full py-3.5 md:py-4 flex items-center justify-between text-left group"
+          >
+            <div>
+              <div class="connect-title text-[10px] md:text-[11px] uppercase tracking-[0.2em] text-white transition-colors">
+                Digital Secretariat
+              </div>
+              <div class="text-[11px] text-[#8c8c94] font-light mt-0.5">
+                Archive search &amp; traceable feedback hub
+              </div>
+            </div>
+            <span class="connect-arrow text-white/55 text-sm transition-all duration-300">→</span>
+          </button>
+
+          <button
+            onclick="openDrawer('campus')"
+            class="connect-row w-full py-3.5 md:py-4 flex items-center justify-between text-left group"
+          >
+            <div>
+              <div class="connect-title text-[10px] md:text-[11px] uppercase tracking-[0.2em] text-white transition-colors">
+                Campus Life
+              </div>
+              <div class="text-[11px] text-[#8c8c94] font-light mt-0.5">
+                Auditorium, Unity Field, Sapetro &amp; culture
+              </div>
+            </div>
+            <span class="connect-arrow text-white/55 text-sm transition-all duration-300">→</span>
+          </button>
+
+          <button
+            onclick="toggleOrbitMode(true)"
+            class="connect-row w-full py-3.5 md:py-4 flex items-center justify-between text-left group"
+          >
+            <div>
+              <div class="connect-title text-[10px] md:text-[11px] uppercase tracking-[0.2em] text-white transition-colors">
+                Inspect 3D Crest
+              </div>
+              <div class="text-[11px] text-[#8c8c94] font-light mt-0.5">
+                Spin 360° &amp; zoom front and reverse relief
+              </div>
+            </div>
+            <span class="connect-arrow text-white/55 text-sm transition-all duration-300">→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom-Right Minimal Control Bar (Slide 4) -->
+      <div class="slide-block fixed bottom-5 md:bottom-6 right-5 md:right-10 flex items-center gap-2.5 pointer-events-auto">
+        <button id="btn-orbit-toggle" onclick="toggleOrbitMode()" class="hairline-pill">
+          Orbit Emblem
+        </button>
+        <button id="btn-light-toggle" onclick="toggleLightingMode()" class="hairline-pill">
+          Lighting: Studio
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       FLOATING EXIT ORBIT BAR (Shown only in Orbit Mode)
+       ========================================================= -->
+  <div
+    id="orbit-hud"
+    class="fixed bottom-7 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 opacity-0 pointer-events-none transition-opacity duration-500"
+  >
+    <span class="hidden sm:inline-block text-[10px] uppercase tracking-[0.2em] text-white/60 mr-2">
+      Drag to rotate · Scroll to zoom
+    </span>
+    <button onclick="toggleLightingMode()" id="hud-light-btn" class="hairline-pill">
+      Lighting: Studio
+    </button>
+    <button onclick="toggleOrbitMode(false)" class="hairline-pill is-active">
+      Exit Orbit
+    </button>
+  </div>
+
+  <!-- =========================================================
+       LAYER 6: FULL-SCREEN 3×3 MENU OVERLAY
+       ========================================================= -->
+  <div
+    id="menu-overlay"
+    class="fixed inset-0 z-50 obsidian-glass flex flex-col justify-between p-6 md:p-12"
+    aria-hidden="true"
+  >
+    <div class="flex items-center justify-between">
+      <span class="font-serif-editorial text-[22px] tracking-[0.22em] text-white">RUNSA</span>
+      <button
+        id="menu-close-btn"
+        onclick="closeMenu()"
+        class="text-[11px] uppercase tracking-[0.22em] text-white/75 hover:text-[#3b82f6] transition-colors p-2"
+      >
+        Close ✕
+      </button>
+    </div>
+
+    <div class="max-w-5xl mx-auto w-full grid grid-cols-1 md:grid-cols-12 gap-10 items-center my-auto">
+      <div class="md:col-span-7 flex flex-col gap-3 md:gap-4">
+        <button onclick="closeMenu(); goToSlide(0);" class="text-left font-serif-editorial text-4xl sm:text-5xl md:text-6xl text-white hover:text-[#3b82f6] transition-colors">
+          <span class="text-xs font-sans-ui tracking-[0.22em] text-white/40 mr-4 align-middle">01</span>Home
+        </button>
+        <button onclick="closeMenu(); goToSlide(1);" class="text-left font-serif-editorial text-4xl sm:text-5xl md:text-6xl text-white hover:text-[#3b82f6] transition-colors">
+          <span class="text-xs font-sans-ui tracking-[0.22em] text-white/40 mr-4 align-middle">02</span>Pillars
+        </button>
+        <button onclick="closeMenu(); goToSlide(2);" class="text-left font-serif-editorial text-4xl sm:text-5xl md:text-6xl text-white hover:text-[#3b82f6] transition-colors">
+          <span class="text-xs font-sans-ui tracking-[0.22em] text-white/40 mr-4 align-middle">03</span>Emblem
+        </button>
+        <button onclick="closeMenu(); goToSlide(3);" class="text-left font-serif-editorial text-4xl sm:text-5xl md:text-6xl text-white hover:text-[#3b82f6] transition-colors">
+          <span class="text-xs font-sans-ui tracking-[0.22em] text-white/40 mr-4 align-middle">04</span>Connect
+        </button>
+      </div>
+
+      <div class="md:col-span-5 border-t md:border-t-0 md:border-l border-white/10 pt-8 md:pt-0 md:pl-10 space-y-6">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.22em] text-[#3b82f6] mb-3">Quick Actions</p>
+          <div class="flex flex-col items-start gap-3">
+            <button onclick="closeMenu(); toggleOrbitMode(true);" class="text-sm text-white/85 hover:text-[#3b82f6] transition-colors">
+              → Orbit / Inspect 3D Crest
+            </button>
+            <button onclick="closeMenu(); openDrawer('secretariat');" class="text-sm text-white/85 hover:text-[#3b82f6] transition-colors">
+              → Secretariat &amp; Feedback Hub
+            </button>
+            <button onclick="closeMenu(); openDrawer('council');" class="text-sm text-white/85 hover:text-[#3b82f6] transition-colors">
+              → Executive Council Directory
+            </button>
+          </div>
+        </div>
+        <p class="text-[11.5px] leading-relaxed text-[#8c8c94] font-light max-w-xs">
+          Redeemer's University Students' Association — Ede, Osun State, Nigeria. One Body, One Vision.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-white/40">
+      <span>Ede · Osun State</span>
+      <span>Use ↑ ↓ Keys or Scroll</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       LAYER 6: SLIDE-OVER DRAWER SYSTEM
+       ========================================================= -->
+  <div id="drawer-backdrop" onclick="closeDrawer()" class="drawer-backdrop fixed inset-0 z-50 bg-black/65 backdrop-blur-sm"></div>
+
+  <aside
+    id="drawer-panel"
+    class="drawer-panel fixed top-0 right-0 bottom-0 z-50 w-full max-w-lg obsidian-glass border-l flex flex-col"
+    aria-hidden="true"
+  >
+    <div class="flex items-center justify-between px-7 py-6 border-b border-white/10">
+      <div>
+        <p id="drawer-eyebrow" class="text-[9px] uppercase tracking-[0.24em] text-[#3b82f6]">RUNSA</p>
+        <h3 id="drawer-title" class="font-serif-editorial text-3xl text-white mt-0.5">Directory</h3>
+      </div>
+      <button
+        onclick="closeDrawer()"
+        aria-label="Close panel"
+        class="text-[10px] uppercase tracking-[0.22em] text-white/70 hover:text-white p-2 border border-white/15 rounded-full px-3.5 transition-colors"
+      >
+        ESC
+      </button>
+    </div>
+
+    <div id="drawer-content" class="editorial-scroll flex-1 overflow-y-auto px-7 py-7 space-y-6">
+      <!-- Dynamic drawer content injected by JS -->
+    </div>
+  </aside>
+
+  <!-- Subtle Toast Notification -->
+  <div
+    id="toast"
+    class="fixed top-20 left-1/2 -translate-x-1/2 z-[80] obsidian-glass border border-blue-500/40 px-5 py-2.5 rounded-full text-[11px] tracking-[0.14em] text-white opacity-0 pointer-events-none transition-all duration-400"
+  ></div>
+
+  <!-- =========================================================
+       APPLICATION SCRIPT (Three.js + Choreography + UI)
+       ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------
+       * 1. STATE & CONSTANTS
+       * --------------------------------------------------------- */
+      const TOTAL_SLIDES = 4;
+      let currentSlide = 0;
+      let isTransitioning = false;
+      let lastWheelTime = 0;
+      let isOrbitMode = false;
+      let isMenuOpen = false;
+      let isDrawerOpen = false;
+      let lightingMode = 'studio'; // 'studio' | 'full'
+
+      const haloRing = document.getElementById('halo-ring');
+      const webglContainer = document.getElementById('webgl-container');
+      const fallbackCrest = document.getElementById('fallback-crest');
+      const menuOverlay = document.getElementById('menu-overlay');
+      const drawerPanel = document.getElementById('drawer-panel');
+      const drawerBackdrop = document.getElementById('drawer-backdrop');
+      const drawerEyebrow = document.getElementById('drawer-eyebrow');
+      const drawerTitle = document.getElementById('drawer-title');
+      const drawerContent = document.getElementById('drawer-content');
+      const counterCurrent = document.getElementById('counter-current');
+      const orbitHud = document.getElementById('orbit-hud');
+      const btnOrbitToggle = document.getElementById('btn-orbit-toggle');
+      const btnLightToggle = document.getElementById('btn-light-toggle');
+      const hudLightBtn = document.getElementById('hud-light-btn');
+      const toastEl = document.getElementById('toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.style.opacity = '1';
+        toastEl.style.transform = 'translate(-50%, 6px)';
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toastEl.style.opacity = '0';
+          toastEl.style.transform = 'translate(-50%, 0)';
+        }, 3200);
+      }
+
+      /* ---------------------------------------------------------
+       * 2. PREPARE CHARACTER-BY-CHARACTER HEADLINE SPLITTING
+       * --------------------------------------------------------- */
+      function prepareSplitHeadings() {
+        const headings = document.querySelectorAll('[data-split-chars]');
+        headings.forEach((h) => {
+          const rawHTML = h.innerHTML;
+          const lines = rawHTML.split(/<br\s*\/?>/i);
+          h.innerHTML = '';
+          let charIndex = 0;
+
+          lines.forEach((line, lineIdx) => {
+            const cleanLine = line.replace(/\s+/g, ' ').trim();
+            const lineWrap = document.createElement('span');
+            lineWrap.style.display = 'inline-block';
+
+            for (let i = 0; i < cleanLine.length; i++) {
+              const ch = cleanLine[i];
+              const span = document.createElement('span');
+              span.className = 'char-reveal';
+              span.textContent = ch === ' ' ? '\u00A0' : ch;
+              span.dataset.delay = String(charIndex * 24);
+              lineWrap.appendChild(span);
+              charIndex++;
+            }
+
+            h.appendChild(lineWrap);
+            if (lineIdx < lines.length - 1) {
+              h.appendChild(document.createElement('br'));
+            }
+          });
+        });
+      }
+
+      function revealSlideText(slideIdx) {
+        const slide = document.getElementById(`slide-${slideIdx}`);
+        if (!slide) return;
+        const chars = slide.querySelectorAll('.char-reveal');
+        chars.forEach((span) => {
+          span.classList.remove('is-shown');
+          const delay = parseInt(span.dataset.delay || '0', 10);
+          setTimeout(() => {
+            if (currentSlide === slideIdx) {
+              span.classList.add('is-shown');
+            }
+          }, 180 + delay);
+        });
+
+        const bodies = slide.querySelectorAll('.body-reveal');
+        bodies.forEach((b, idx) => {
+          b.classList.remove('is-shown');
+          setTimeout(() => {
+            if (currentSlide === slideIdx) {
+              b.classList.add('is-shown');
+            }
+          }, 420 + idx * 140);
+        });
+      }
+
+      /* ---------------------------------------------------------
+       * 3. SCENE CHOREOGRAPHY TARGETS (Responsive Desktop / Mobile)
+       * --------------------------------------------------------- */
+      function isMobile() {
+        return window.innerWidth < 768;
+      }
+
+      function getScenePose(idx) {
+        if (isMobile()) {
+          // Mobile: Crest gracefully stacked in upper half, copy below
+          return [
+            // Slide 0: Home
+            { x: 0, y: 0.72, z: 0, rotX: 0.04, rotY: 0.08, scale: 0.66, ringX: '0px', ringY: '-16vh', ringScale: 1, ringOpacity: 0.96 },
+            // Slide 1: Pillars
+            { x: 0.55, y: 1.05, z: -0.2, rotX: 0.06, rotY: -0.58, scale: 0.56, ringX: '75vw', ringY: '-18vh', ringScale: 0.85, ringOpacity: 0.25 },
+            // Slide 2: Emblem
+            { x: 0.15, y: 0.85, z: 0.2, rotX: 0.18, rotY: -0.28, scale: 0.72, ringX: '10vw', ringY: '-42vh', ringScale: 1.05, ringOpacity: 0.9 },
+            // Slide 3: Connect
+            { x: 0, y: 1.08, z: 0, rotX: 0.03, rotY: 0.16, scale: 0.52, ringX: '0px', ringY: '-24vh', ringScale: 0.78, ringOpacity: 0.88 }
+          ][idx];
+        }
+
+        // Desktop: Exact Museum Showcase Choreography
+        return [
+          // Slide 0: Home — Centered inside glowing ring, slight heroic tilt
+          { x: 0, y: 0.08, z: 0, rotX: 0.03, rotY: 0.08, scale: 1.0, ringX: '0px', ringY: '0px', ringScale: 1.0, ringOpacity: 0.96 },
+          // Slide 1: Pillars — Scales up 1.28x, slides right, left-facing 3/4 profile, ring glides off right
+          { x: 1.85, y: -0.02, z: 0.1, rotX: 0.04, rotY: -0.68, scale: 1.24, ringX: '85vw', ringY: '0px', ringScale: 1.0, ringOpacity: 0.22 },
+          // Slide 2: Emblem — Closer downward-pitched 3/4 pose, ring crops at top edge
+          { x: 1.25, y: 0.28, z: 0.45, rotX: 0.20, rotY: -0.32, scale: 1.18, ringX: '19vw', ringY: '-40vh', ringScale: 1.06, ringOpacity: 0.94 },
+          // Slide 3: Connect — Balanced upright center-right inside medium ring
+          { x: 1.38, y: 0.04, z: 0, rotX: 0.02, rotY: -0.18, scale: 0.92, ringX: '21vw', ringY: '0px', ringScale: 0.78, ringOpacity: 0.92 }
+        ][idx];
+      }
+
+      /* ---------------------------------------------------------
+       * 4. NAVIGATION & SLIDE TRANSITIONS
+       * --------------------------------------------------------- */
+      function updateActiveChrome(idx) {
+        counterCurrent.textContent = `0${idx + 1}`;
+        document.querySelectorAll('.nav-link').forEach((btn) => {
+          const i = parseInt(btn.dataset.navIdx, 10);
+          if (i === idx) {
+            btn.classList.add('text-[#3b82f6]');
+            btn.classList.remove('text-white/75');
+          } else {
+            btn.classList.remove('text-[#3b82f6]');
+            btn.classList.add('text-white/75');
+          }
+        });
+        document.querySelectorAll('.rail-dot').forEach((dot) => {
+          dot.classList.toggle('active', parseInt(dot.dataset.railIdx, 10) === idx);
+        });
+      }
+
+      function applyHaloPose(pose) {
+        haloRing.style.transform = `translate3d(${pose.ringX}, ${pose.ringY}, 0) scale(${pose.ringScale})`;
+        haloRing.style.opacity = String(pose.ringOpacity);
+      }
+
+      window.goToSlide = function (nextIdx) {
+        if (nextIdx < 0 || nextIdx >= TOTAL_SLIDES) return;
+        if (nextIdx === currentSlide && isTransitioning) return;
+        if (nextIdx === currentSlide) return;
+
+        isTransitioning = true;
+        const prevIdx = currentSlide;
+        currentSlide = nextIdx;
+
+        const prevEl = document.getElementById(`slide-${prevIdx}`);
+        const nextEl = document.getElementById(`slide-${nextIdx}`);
+
+        if (prevEl) {
+          prevEl.classList.remove('is-active');
+          prevEl.classList.add('is-exiting');
+          setTimeout(() => {
+            prevEl.classList.remove('is-exiting');
+          }, 950);
+        }
+
+        updateActiveChrome(nextIdx);
+        const pose = getScenePose(nextIdx);
+        applyHaloPose(pose);
+
+        // Update Three.js target pose (or fallback)
+        if (crestGroup) {
+          targetPose.x = pose.x;
+          targetPose.y = pose.y;
+          targetPose.z = pose.z;
+          targetPose.rotX = pose.rotX;
+          targetPose.rotY = pose.rotY;
+          targetPose.scale = pose.scale;
+        } else {
+          fallbackCrest.style.transform = `translate3d(${pose.x * 110}px, ${-pose.y * 80}px, 0) scale(${pose.scale}) rotateY(${pose.rotY}rad)`;
+        }
+
+        setTimeout(() => {
+          if (nextEl) {
+            nextEl.classList.add('is-active');
+            revealSlideText(nextIdx);
+          }
+        }, 280);
+
+        setTimeout(() => {
+          isTransitioning = false;
+        }, 820);
+      };
+
+      /* Nav & Rail Bindings */
+      document.querySelectorAll('.nav-link').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (isOrbitMode) toggleOrbitMode(false);
+          goToSlide(parseInt(btn.dataset.navIdx, 10));
+        });
+      });
+
+      document.querySelectorAll('.rail-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          if (isOrbitMode) toggleOrbitMode(false);
+          goToSlide(parseInt(dot.dataset.railIdx, 10));
+        });
+      });
+
+      /* Wheel / Trackpad Navigation (Debounced 800ms) */
+      window.addEventListener(
+        'wheel',
+        (e) => {
+          if (isMenuOpen || isDrawerOpen) return;
+          if (isOrbitMode) {
+            // Zoom camera in orbit mode
+            e.preventDefault();
+            orbitZoom = Math.min(8.5, Math.max(3.1, orbitZoom + e.deltaY * 0.004));
+            return;
+          }
+          const now = Date.now();
+          if (now - lastWheelTime < 820) return;
+          if (Math.abs(e.deltaY) < 18) return;
+          lastWheelTime = now;
+
+          if (e.deltaY > 0 && currentSlide < TOTAL_SLIDES - 1) {
+            goToSlide(currentSlide + 1);
+          } else if (e.deltaY < 0 && currentSlide > 0) {
+            goToSlide(currentSlide - 1);
+          }
+        },
+        { passive: false }
+      );
+
+      /* Touch Swipe Up/Down */
+      let touchStartY = 0;
+      window.addEventListener(
+        'touchstart',
+        (e) => {
+          if (isMenuOpen || isDrawerOpen || isOrbitMode) return;
+          touchStartY = e.touches[0].clientY;
+        },
+        { passive: true }
+      );
+
+      window.addEventListener(
+        'touchend',
+        (e) => {
+          if (isMenuOpen || isDrawerOpen || isOrbitMode) return;
+          const dy = touchStartY - e.changedTouches[0].clientY;
+          if (Math.abs(dy) < 42) return;
+          if (dy > 0 && currentSlide < TOTAL_SLIDES - 1) {
+            goToSlide(currentSlide + 1);
+          } else if (dy < 0 && currentSlide > 0) {
+            goToSlide(currentSlide - 1);
+          }
+        },
+        { passive: true }
+      );
+
+      /* Keyboard Shortcuts */
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (isDrawerOpen) {
+            closeDrawer();
+            return;
+          }
+          if (isMenuOpen) {
+            closeMenu();
+            return;
+          }
+          if (isOrbitMode) {
+            toggleOrbitMode(false);
+            return;
+          }
+        }
+        if (isMenuOpen || isDrawerOpen) return;
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+        if (['ArrowDown', 'PageDown', ' '].includes(e.key)) {
+          e.preventDefault();
+          if (!isOrbitMode && currentSlide < TOTAL_SLIDES - 1) goToSlide(currentSlide + 1);
+        } else if (['ArrowUp', 'PageUp'].includes(e.key)) {
+          e.preventDefault();
+          if (!isOrbitMode && currentSlide > 0) goToSlide(currentSlide - 1);
+        } else if (['1', '2', '3', '4'].includes(e.key)) {
+          if (isOrbitMode) toggleOrbitMode(false);
+          goToSlide(parseInt(e.key, 10) - 1);
+        }
+      });
+
+      /* ---------------------------------------------------------
+       * 5. MENU OVERLAY & SLIDE-OVER DRAWERS
+       * --------------------------------------------------------- */
+      document.getElementById('menu-toggle-btn').addEventListener('click', () => {
+        isMenuOpen = true;
+        menuOverlay.classList.add('is-open');
+        menuOverlay.setAttribute('aria-hidden', 'false');
+      });
+
+      window.closeMenu = function () {
+        isMenuOpen = false;
+        menuOverlay.classList.remove('is-open');
+        menuOverlay.setAttribute('aria-hidden', 'true');
+      };
+
+      const COUNCIL_ROLES = [
+        { role: 'Office of the President', focus: 'Chief Executive & External Representation' },
+        { role: 'Office of the Vice President', focus: 'Academic Standards & Internal Coordination' },
+        { role: 'General Secretary', focus: 'Secretariat Records, Directives & Continuity' },
+        { role: 'Assistant General Secretary', focus: 'Minutes, Archiving & Meeting Logistics' },
+        { role: 'Financial Secretary', focus: 'Dues Transparency, Budgets & Audit Trails' },
+        { role: 'Director of Welfare', focus: 'Hostels, Health, Dining & Student Support' },
+        { role: 'Director of Socials', focus: 'Campus Culture, Concerts & Union Gatherings' },
+        { role: 'Director of Sports', focus: 'Unity Field Tournaments & Athletics' }
+      ];
+
+      const ARCHIVE_DOCS = [
+        { cat: 'Constitution', title: 'RUNSA Constitution & Standing Orders', code: 'DOC-CONST-01', updated: '2026 Session' },
+        { cat: 'Meeting Minutes', title: 'Executive Council General Sitting — Q4', code: 'MIN-2026-14', updated: 'Dec 2026' },
+        { cat: 'Monthly Digests', title: 'Welfare & Campus Operations Digest', code: 'DIG-2026-11', updated: 'Nov 2026' },
+        { cat: 'Handover Templates', title: 'Directorate Continuity & Asset Ledger', code: 'HND-TPL-04', updated: '2026 Standard' },
+        { cat: 'Meeting Minutes', title: 'Student Senate Joint Budget Review', code: 'MIN-2026-10', updated: 'Oct 2026' }
+      ];
+
+      window.openDrawer = function (type) {
+        isDrawerOpen = true;
+        drawerBackdrop.classList.add('is-open');
+        drawerPanel.classList.add('is-open');
+        drawerPanel.setAttribute('aria-hidden', 'false');
+
+        if (type === 'council') {
+          drawerEyebrow.textContent = 'Governance · Role Directory';
+          drawerTitle.textContent = 'Executive Council';
+          drawerContent.innerHTML = `
+            <p class="text-[12.5px] leading-relaxed text-[#8c8c94] font-light">
+              The Executive Council coordinates representation, welfare, academic advocacy, and union administration across Redeemer's University.
+            </p>
+            <div class="divide-y divide-white/10 border-t border-b border-white/10">
+              ${COUNCIL_ROLES.map(
+                (item) => `
+                <div class="py-4 flex flex-col">
+                  <span class="font-serif-editorial text-xl text-white">${item.role}</span>
+                  <span class="text-[11px] text-[#8c8c94] font-light mt-0.5 tracking-wide">${item.focus}</span>
+                </div>`
+              ).join('')}
+            </div>
+          `;
+        } else if (type === 'secretariat') {
+          drawerEyebrow.textContent = 'Secretariat 2.0 · Live Preview';
+          drawerTitle.textContent = 'Digital Secretariat';
+          drawerContent.innerHTML = `
+            <div>
+              <label for="archive-search" class="block text-[10px] uppercase tracking-[0.2em] text-white/60 mb-2">
+                Search Archive Categories
+              </label>
+              <input
+                id="archive-search"
+                type="text"
+                placeholder="Search Constitution, Minutes, Digests..."
+                class="w-full bg-white/5 border border-white/15 focus:border-[#3b82f6] rounded-lg px-4 py-2.5 text-[12.5px] text-white placeholder-white/35 outline-none transition-colors"
+              />
+            </div>
+
+            <div id="archive-results" class="divide-y divide-white/10 border-t border-b border-white/10"></div>
+
+            <div class="pt-4 border-t border-white/10">
+              <p class="text-[10px] uppercase tracking-[0.22em] text-[#3b82f6] mb-1">Student Feedback &amp; Issue Tracking</p>
+              <h4 class="font-serif-editorial text-2xl text-white mb-3">Submit a Traceable Report</h4>
+              <form id="feedback-form" class="space-y-3.5">
+                <div>
+                  <label class="block text-[10px] uppercase tracking-[0.18em] text-white/55 mb-1.5">Category</label>
+                  <select id="fb-cat" class="w-full bg-[#09090c] border border-white/15 focus:border-[#3b82f6] rounded-lg px-3.5 py-2.5 text-[12px] text-white outline-none">
+                    <option value="Welfare & Hostels">Welfare &amp; Hostels</option>
+                    <option value="Academics & Halls">Academics &amp; Halls</option>
+                    <option value="Cafeteria & Services">Cafeteria &amp; Services</option>
+                    <option value="Governance Suggestion">Governance Suggestion</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase tracking-[0.18em] text-white/55 mb-1.5">Summary</label>
+                  <textarea
+                    id="fb-msg"
+                    rows="3"
+                    required
+                    placeholder="Briefly describe the issue or proposal..."
+                    class="w-full bg-white/5 border border-white/15 focus:border-[#3b82f6] rounded-lg px-3.5 py-2.5 text-[12.5px] text-white placeholder-white/35 outline-none resize-none"
+                  ></textarea>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-full bg-[#2563eb] hover:bg-[#3b82f6] text-[10px] uppercase tracking-[0.22em] text-white transition-colors">
+                  Generate Tracking Ticket
+                </button>
+              </form>
+              <div id="fb-receipt" class="hidden mt-4 p-4 rounded-lg border border-blue-500/40 bg-blue-950/20 text-[12px] text-white/90"></div>
+            </div>
+          `;
+
+          const renderArchives = (q = '') => {
+            const term = q.trim().toLowerCase();
+            const filtered = ARCHIVE_DOCS.filter(
+              (d) => d.cat.toLowerCase().includes(term) || d.title.toLowerCase().includes(term) || d.code.toLowerCase().includes(term)
+            );
+            const box = document.getElementById('archive-results');
+            if (!box) return;
+            if (!filtered.length) {
+              box.innerHTML = `<div class="py-5 text-[12px] text-[#8c8c94]">No archive entries match "${q}".</div>`;
+              return;
+            }
+            box.innerHTML = filtered
+              .map(
+                (d) => `
+              <div class="py-3.5 flex items-start justify-between gap-4">
+                <div>
+                  <p class="text-[9.5px] uppercase tracking-[0.18em] text-[#3b82f6]">${d.cat}</p>
+                  <p class="text-[13px] text-white mt-0.5">${d.title}</p>
+                </div>
+                <span class="text-[10px] tracking-[0.14em] text-white/45 whitespace-nowrap">${d.code}</span>
+              </div>`
+              )
+              .join('');
+          };
+
+          renderArchives('');
+          document.getElementById('archive-search').addEventListener('input', (e) => renderArchives(e.target.value));
+
+          document.getElementById('feedback-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('fb-msg').value.trim();
+            if (!msg) return;
+            const num = String(Math.floor(40 + Math.random() * 89)).padStart(3, '0');
+            const ticket = `RUNSA-2026-${num}`;
+            const cat = document.getElementById('fb-cat').value;
+            const receipt = document.getElementById('fb-receipt');
+            receipt.classList.remove('hidden');
+            receipt.innerHTML = `
+              <p class="text-[9.5px] uppercase tracking-[0.2em] text-[#3b82f6] mb-1">Ticket Logged (Demo)</p>
+              <p class="font-serif-editorial text-2xl text-white tracking-wider">${ticket}</p>
+              <p class="text-[11px] text-[#8c8c94] mt-1">Category: ${cat} · Status: Received by Secretariat Queue</p>
+            `;
+            document.getElementById('fb-msg').value = '';
+            showToast(`Ticket ${ticket} created`);
+          });
+        } else if (type === 'campus') {
+          drawerEyebrow.textContent = "Ede · Redeemer's University";
+          drawerTitle.textContent = 'Campus Life';
+          const hubs = [
+            { name: 'The Auditorium', desc: 'Major assemblies, convocations, town halls, and keynote student gatherings.' },
+            { name: 'Unity Field', desc: 'Inter-college football, athletics meets, and outdoor union celebrations.' },
+            { name: 'Sapetro', desc: 'Vibrant central hub for daily student movement, dining, and community connection.' },
+            { name: 'Academic Support', desc: 'Study circles, library coordination, and college-level academic advocacy.' },
+            { name: 'Sports & Culture', desc: 'Year-round creative showcases, music, debate, and sporting excellence.' }
+          ];
+          drawerContent.innerHTML = `
+            <p class="text-[12.5px] leading-relaxed text-[#8c8c94] font-light">
+              Key campus spaces where Redeemer's University students gather, compete, innovate, and build community together.
+            </p>
+            <div class="divide-y divide-white/10 border-t border-b border-white/10">
+              ${hubs
+                .map(
+                  (h) => `
+                <div class="py-4">
+                  <h4 class="font-serif-editorial text-2xl text-white">${h.name}</h4>
+                  <p class="text-[12px] text-[#8c8c94] font-light mt-1 leading-relaxed">${h.desc}</p>
+                </div>`
+                )
+                .join('')}
+            </div>
+          `;
+        }
+      };
+
+      window.closeDrawer = function () {
+        isDrawerOpen = false;
+        drawerBackdrop.classList.remove('is-open');
+        drawerPanel.classList.remove('is-open');
+        drawerPanel.setAttribute('aria-hidden', 'true');
+      };
+
+      /* ---------------------------------------------------------
+       * 6. ORBIT / INSPECT & LIGHTING MODES
+       * --------------------------------------------------------- */
+      let orbitRotX = 0.08;
+      let orbitRotY = 0;
+      let orbitZoom = 5.4;
+      let isDragging = false;
+      let dragPrevX = 0;
+      let dragPrevY = 0;
+
+      window.toggleOrbitMode = function (forceState) {
+        const next = typeof forceState === 'boolean' ? forceState : !isOrbitMode;
+        isOrbitMode = next;
+        document.body.classList.toggle('orbit-mode', next);
+        webglContainer.classList.toggle('orbit-active', next);
+        btnOrbitToggle.classList.toggle('is-active', next);
+
+        if (next) {
+          orbitHud.style.opacity = '1';
+          orbitHud.style.pointerEvents = 'auto';
+          // Center crest & ring cleanly for inspection
+          applyHaloPose({ ringX: '0px', ringY: '0px', ringScale: 1.04, ringOpacity: 0.9 });
+          if (crestGroup) {
+            targetPose.x = 0;
+            targetPose.y = 0;
+            targetPose.z = 0;
+            targetPose.scale = isMobile() ? 0.85 : 1.08;
+            orbitRotX = currentPose.rotX;
+            orbitRotY = currentPose.rotY;
+            orbitZoom = 5.4;
+          }
+          showToast('360° Inspect Mode — Drag to spin front & reverse');
+        } else {
+          orbitHud.style.opacity = '0';
+          orbitHud.style.pointerEvents = 'none';
+          const pose = getScenePose(currentSlide);
+          applyHaloPose(pose);
+          if (crestGroup) {
+            targetPose.x = pose.x;
+            targetPose.y = pose.y;
+            targetPose.z = pose.z;
+            targetPose.rotX = pose.rotX;
+            targetPose.rotY = pose.rotY;
+            targetPose.scale = pose.scale;
+          }
+          orbitZoom = 5.6;
+        }
+      };
+
+      window.toggleLightingMode = function () {
+        lightingMode = lightingMode === 'studio' ? 'full' : 'studio';
+        const label = lightingMode === 'studio' ? 'Lighting: Studio' : 'Lighting: Full';
+        btnLightToggle.textContent = label;
+        hudLightBtn.textContent = label;
+        btnLightToggle.classList.toggle('is-active', lightingMode === 'full');
+        hudLightBtn.classList.toggle('is-active', lightingMode === 'full');
+
+        if (ambientLight && frontFillLight && keyRimLight) {
+          if (lightingMode === 'full') {
+            ambientLight.intensity = 1.05;
+            frontFillLight.intensity = 1.45;
+            keyRimLight.intensity = 2.0;
+          } else {
+            ambientLight.intensity = 0.38;
+            frontFillLight.intensity = 0.55;
+            keyRimLight.intensity = 2.5;
+          }
+        }
+      };
+
+      // Pointer drag handlers for Orbit Mode
+      webglContainer.addEventListener('pointerdown', (e) => {
+        if (!isOrbitMode) return;
+        isDragging = true;
+        dragPrevX = e.clientX;
+        dragPrevY = e.clientY;
+        webglContainer.setPointerCapture(e.pointerId);
+      });
+
+      webglContainer.addEventListener('pointermove', (e) => {
+        if (!isOrbitMode || !isDragging) return;
+        const dx = e.clientX - dragPrevX;
+        const dy = e.clientY - dragPrevY;
+        dragPrevX = e.clientX;
+        dragPrevY = e.clientY;
+        orbitRotY += dx * 0.0085;
+        orbitRotX = Math.max(-1.1, Math.min(1.1, orbitRotX + dy * 0.0065));
+      });
+
+      webglContainer.addEventListener('pointerup', () => {
+        isDragging = false;
+      });
+      webglContainer.addEventListener('pointercancel', () => {
+        isDragging = false;
+      });
+
+      /* Mouse Parallax on Desktop */
+      let mouseNormX = 0;
+      let mouseNormY = 0;
+      window.addEventListener('mousemove', (e) => {
+        mouseNormX = (e.clientX / window.innerWidth) * 2 - 1;
+        mouseNormY = (e.clientY / window.innerHeight) * 2 - 1;
+      });
+
+      /* ---------------------------------------------------------
+       * 7. THREE.JS 3D RUNSA CREST CONSTRUCTION
+       * --------------------------------------------------------- */
+      let scene, camera, renderer, crestGroup;
+      let ambientLight, keyRimLight, blueRimLight, frontFillLight;
+      const currentPose = { x: 0, y: 0.08, z: 0, rotX: 0.03, rotY: 0.08, scale: 1.0 };
+      const targetPose = { x: 0, y: 0.08, z: 0, rotX: 0.03, rotY: 0.08, scale: 1.0 };
+
+      /**
+       * Creates the classic RUNSA shield silhouette shape
+       * centered around (0,0) with width ~2.3, height ~2.9
+       */
+      function createShieldShape(scaleFactor = 1.0) {
+        const s = scaleFactor;
+        const shape = new THREE.Shape();
+        // Top-left corner (slight upward crown across top bar)
+        shape.moveTo(-1.12 * s, 1.38 * s);
+        shape.quadraticCurveTo(0, 1.46 * s, 1.12 * s, 1.38 * s);
+        // Right straight gently tapering edge
+        shape.lineTo(1.06 * s, -0.18 * s);
+        // Sweeping right curve to pointed bottom apex
+        shape.bezierCurveTo(1.03 * s, -0.88 * s, 0.52 * s, -1.25 * s, 0, -1.48 * s);
+        // Sweeping left curve back up
+        shape.bezierCurveTo(-0.52 * s, -1.25 * s, -1.03 * s, -0.88 * s, -1.06 * s, -0.18 * s);
+        shape.closePath();
+        return shape;
+      }
+
+      /**
+       * Creates a 5-pointed star THREE.Shape for raised beveled metallic gold stars
+       */
+      function createStarShape(outerR, innerR) {
+        const shape = new THREE.Shape();
+        const spikes = 5;
+        let rot = (Math.PI / 2) * 3;
+        const step = Math.PI / spikes;
+        shape.moveTo(0, outerR);
+        for (let i = 0; i < spikes; i++) {
+          shape.lineTo(Math.cos(rot + Math.PI) * outerR, Math.sin(rot + Math.PI) * outerR);
+          rot += step;
+          shape.lineTo(Math.cos(rot + Math.PI) * innerR, Math.sin(rot + Math.PI) * innerR);
+          rot += step;
+        }
+        shape.closePath();
+        return shape;
+      }
+
+      /**
+       * Generates high-resolution 1024x1280 procedural CanvasTexture for the front face
+       */
+      function createFrontShieldTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1024;
+        canvas.height = 1280;
+        const ctx = canvas.getContext('2d');
+
+        // 1. Deep royal blue to navy midnight gradient
+        const grad = ctx.createRadialGradient(512, 540, 60, 512, 620, 740);
+        grad.addColorStop(0, '#0f52ba');
+        grad.addColorStop(0.45, '#0b4197');
+        grad.addColorStop(1, '#03163b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1024, 1280);
+
+        // 2. Faint radial sunburst rays originating behind torch
+        ctx.save();
+        ctx.translate(512, 575);
+        for (let i = 0; i < 24; i++) {
+          ctx.rotate((Math.PI * 2) / 24);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.032)';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-26, -780);
+          ctx.lineTo(26, -780);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 3. Subtle curved globe wireframe grid
+        ctx.save();
+        ctx.strokeStyle = 'rgba(130, 185, 255, 0.14)';
+        ctx.lineWidth = 1.6;
+        // Latitude arcs
+        for (let y = 160; y <= 1060; y += 90) {
+          ctx.beginPath();
+          ctx.moveTo(40, y);
+          ctx.quadraticCurveTo(512, y + (y - 600) * 0.16, 984, y);
+          ctx.stroke();
+        }
+        // Longitude meridians
+        for (let x = -380; x <= 380; x += 95) {
+          ctx.beginPath();
+          ctx.moveTo(512 + x * 0.45, 40);
+          ctx.quadraticCurveTo(512 + x * 1.45, 620, 512 + x * 0.45, 1240);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 4. Silhouetted Africa map graphic centered softly behind torch
+        ctx.save();
+        ctx.fillStyle = 'rgba(95, 165, 255, 0.22)';
+        ctx.strokeStyle = 'rgba(160, 210, 255, 0.18)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(395, 360);
+        ctx.lineTo(540, 345);
+        ctx.lineTo(635, 385);
+        ctx.lineTo(645, 470);
+        ctx.lineTo(720, 520);
+        ctx.lineTo(675, 610);
+        ctx.lineTo(640, 700);
+        ctx.lineTo(585, 815);
+        ctx.lineTo(525, 865);
+        ctx.lineTo(475, 795);
+        ctx.lineTo(455, 680);
+        ctx.lineTo(420, 615);
+        ctx.lineTo(350, 585);
+        ctx.lineTo(318, 525);
+        ctx.lineTo(340, 440);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 5. Upper stacked classic white serif typography: REDEEMER'S / UNIVERSITY
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 4;
+        ctx.font = '600 84px "Cormorant Garamond", Georgia, serif';
+        ctx.fillText("REDEEMER'S", 512, 235);
+        ctx.font = '600 76px "Cormorant Garamond", Georgia, serif';
+        ctx.fillText('UNIVERSITY', 512, 316);
+        ctx.restore();
+
+        // 6. Lower 4-tier stepped royal-blue pyramid/staircase plinth
+        const tiers = [
+          { w: 230, h: 48, y: 842, text: 'ONE' },
+          { w: 300, h: 48, y: 890, text: 'BODY,' },
+          { w: 370, h: 48, y: 938, text: 'ONE' },
+          { w: 440, h: 52, y: 986, text: 'VISION' }
+        ];
+        tiers.forEach((t, i) => {
+          const x = 512 - t.w / 2;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(18, 92, 200, 0.92)' : 'rgba(12, 72, 165, 0.95)';
+          ctx.fillRect(x, t.y, t.w, t.h);
+          ctx.strokeStyle = 'rgba(140, 200, 255, 0.35)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, t.y, t.w, t.h);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '500 32px "Inter", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(t.text, 512, t.y + t.h / 2 + 1);
+        });
+
+        // 7. Curved lower edge labels: STUDENTS' (left curve) / ASSOCIATION (right curve)
+        ctx.save();
+        ctx.translate(222, 995);
+        ctx.rotate(0.76);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '500 44px "Cormorant Garamond", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText("STUDENTS'", 0, 0);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(778, 995);
+        ctx.rotate(-0.74);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '500 44px "Cormorant Garamond", Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ASSOCIATION', 0, 0);
+        ctx.restore();
+
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.anisotropy = 8;
+        return texture;
+      }
+
+      /**
+       * Generates procedural reverse obsidian-metal stamp texture
+       */
+      function createBackPlateTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1024;
+        canvas.height = 1280;
+        const ctx = canvas.getContext('2d');
+
+        const grad = ctx.createLinearGradient(0, 0, 1024, 1280);
+        grad.addColorStop(0, '#141923');
+        grad.addColorStop(0.5, '#0b0e14');
+        grad.addColorStop(1, '#10141c');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1024, 1280);
+
+        // Subtle brushed metal horizontal streaks
+        ctx.fillStyle = 'rgba(255,255,255,0.018)';
+        for (let y = 0; y < 1280; y += 6) {
+          ctx.fillRect(0, y, 1024, 1.5);
+        }
+
+        // Gold stamped border arc
+        ctx.strokeStyle = 'rgba(227, 184, 62, 0.35)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(512, 590, 290, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e3b83e';
+        ctx.font = '600 96px "Cormorant Garamond", Georgia, serif';
+        ctx.fillText('RUNSA', 512, 585);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.font = '400 28px "Inter", sans-serif';
+        ctx.fillText('ONE BODY, ONE VISION', 512, 650);
+
+        ctx.fillStyle = 'rgba(227, 184, 62, 0.65)';
+        ctx.font = '400 22px "Inter", sans-serif';
+        ctx.fillText('EDE · OSUN STATE', 512, 710);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      function initThree() {
+        try {
+          scene = new THREE.Scene();
+          camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
+          camera.position.set(0, 0, 5.6);
+
+          renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.08;
+          webglContainer.appendChild(renderer.domElement);
+
+          /* Dramatic Museum Studio Lighting */
+          ambientLight = new THREE.AmbientLight(0x1b2436, 0.38);
+          scene.add(ambientLight);
+
+          // Strong warm-white key/rim light from top-right
+          keyRimLight = new THREE.DirectionalLight(0xfff1d6, 2.5);
+          keyRimLight.position.set(4.5, 5.5, 4.2);
+          scene.add(keyRimLight);
+
+          // Subtle cool royal-blue edge/rim light from left-back
+          blueRimLight = new THREE.DirectionalLight(0x3b82f6, 1.35);
+          blueRimLight.position.set(-5.0, 2.0, -3.5);
+          scene.add(blueRimLight);
+
+          // Gentle front fill light
+          frontFillLight = new THREE.DirectionalLight(0xeef4ff, 0.55);
+          frontFillLight.position.set(0, 0.6, 5.5);
+          scene.add(frontFillLight);
+
+          /* Build Multi-Layer 3D RUNSA Crest */
+          crestGroup = new THREE.Group();
+
+          const goldMaterial = new THREE.MeshStandardMaterial({
+            color: 0xe3b83e,
+            metalness: 0.9,
+            roughness: 0.25
+          });
+
+          const whiteTrimMaterial = new THREE.MeshStandardMaterial({
+            color: 0xf4f6f8,
+            metalness: 0.15,
+            roughness: 0.35
+          });
+
+          // 1. Outer Beveled Metallic Gold Frame
+          const outerShape = createShieldShape(1.0);
+          const outerGeo = new THREE.ExtrudeGeometry(outerShape, {
+            depth: 0.16,
+            bevelEnabled: true,
+            bevelThickness: 0.045,
+            bevelSize: 0.04,
+            bevelSegments: 5
+          });
+          outerGeo.center();
+          const outerMesh = new THREE.Mesh(outerGeo, goldMaterial);
+          crestGroup.add(outerMesh);
+
+          // 2. Inner Crisp White Trim
+          const innerTrimShape = createShieldShape(0.935);
+          const innerTrimGeo = new THREE.ExtrudeGeometry(innerTrimShape, {
+            depth: 0.04,
+            bevelEnabled: true,
+            bevelThickness: 0.012,
+            bevelSize: 0.01,
+            bevelSegments: 2
+          });
+          innerTrimGeo.center();
+          const innerTrimMesh = new THREE.Mesh(innerTrimGeo, whiteTrimMaterial);
+          innerTrimMesh.position.z = 0.098;
+          crestGroup.add(innerTrimMesh);
+
+          // 3. Front Shield Face (with procedural 1024x1280 royal-blue texture)
+          const faceShape = createShieldShape(0.895);
+          const faceGeo = new THREE.ShapeGeometry(faceShape, 32);
+          // Normalize UVs cleanly to shield bounding box
+          faceGeo.computeBoundingBox();
+          const bb = faceGeo.boundingBox;
+          const sizeX = bb.max.x - bb.min.x;
+          const sizeY = bb.max.y - bb.min.y;
+          const posAttr = faceGeo.attributes.position;
+          const uvArr = new Float32Array(posAttr.count * 2);
+          for (let i = 0; i < posAttr.count; i++) {
+            uvArr[i * 2] = (posAttr.getX(i) - bb.min.x) / sizeX;
+            uvArr[i * 2 + 1] = (posAttr.getY(i) - bb.min.y) / sizeY;
+          }
+          faceGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+
+          const frontFaceMat = new THREE.MeshStandardMaterial({
+            map: createFrontShieldTexture(),
+            metalness: 0.22,
+            roughness: 0.42
+          });
+          const frontFaceMesh = new THREE.Mesh(faceGeo, frontFaceMat);
+          frontFaceMesh.position.z = 0.132;
+          crestGroup.add(frontFaceMesh);
+
+          // 4. Raised 3D Centerpiece Relief: Torch Handle
+          const handleShape = new THREE.Shape();
+          handleShape.moveTo(-0.085, 0.02);
+          handleShape.lineTo(0.085, 0.02);
+          handleShape.lineTo(0.078, -0.025);
+          handleShape.lineTo(0.042, -0.025);
+          handleShape.lineTo(0.015, -0.34);
+          handleShape.lineTo(-0.015, -0.34);
+          handleShape.lineTo(-0.042, -0.025);
+          handleShape.lineTo(-0.078, -0.025);
+          handleShape.closePath();
+
+          const handleGeo = new THREE.ExtrudeGeometry(handleShape, {
+            depth: 0.032,
+            bevelEnabled: true,
+            bevelThickness: 0.009,
+            bevelSize: 0.007,
+            bevelSegments: 2
+          });
+          const handleMesh = new THREE.Mesh(handleGeo, whiteTrimMaterial);
+          handleMesh.position.set(0, -0.04, 0.145);
+          crestGroup.add(handleMesh);
+
+          // 4b. Multi-layered stylized golden-yellow/amber curling flame
+          const flameMatOuter = new THREE.MeshStandardMaterial({
+            color: 0xf6b922,
+            emissive: 0x6b3e00,
+            emissiveIntensity: 0.35,
+            metalness: 0.55,
+            roughness: 0.26
+          });
+          const flameMatInner = new THREE.MeshStandardMaterial({
+            color: 0xffe46b,
+            emissive: 0x8a5a00,
+            emissiveIntensity: 0.42,
+            metalness: 0.35,
+            roughness: 0.22
+          });
+
+          const flameOuterShape = new THREE.Shape();
+          flameOuterShape.moveTo(0, 0.04);
+          flameOuterShape.bezierCurveTo(0.18, 0.10, 0.24, 0.28, 0.12, 0.40);
+          flameOuterShape.bezierCurveTo(0.11, 0.28, 0.05, 0.26, 0.01, 0.44);
+          flameOuterShape.bezierCurveTo(-0.08, 0.34, -0.14, 0.26, -0.16, 0.32);
+          flameOuterShape.bezierCurveTo(-0.22, 0.18, -0.12, 0.07, 0, 0.04);
+
+          const flameOuterGeo = new THREE.ExtrudeGeometry(flameOuterShape, {
+            depth: 0.03,
+            bevelEnabled: true,
+            bevelThickness: 0.012,
+            bevelSize: 0.009,
+            bevelSegments: 3
+          });
+          const flameOuterMesh = new THREE.Mesh(flameOuterGeo, flameMatOuter);
+          flameOuterMesh.position.set(0, 0.0, 0.148);
+          crestGroup.add(flameOuterMesh);
+
+          const flameInnerShape = new THREE.Shape();
+          flameInnerShape.moveTo(0, 0.07);
+          flameInnerShape.bezierCurveTo(0.09, 0.11, 0.11, 0.22, 0.02, 0.32);
+          flameInnerShape.bezierCurveTo(-0.07, 0.24, -0.09, 0.14, 0, 0.07);
+
+          const flameInnerGeo = new THREE.ExtrudeGeometry(flameInnerShape, {
+            depth: 0.024,
+            bevelEnabled: true,
+            bevelThickness: 0.008,
+            bevelSize: 0.006,
+            bevelSegments: 2
+          });
+          const flameInnerMesh = new THREE.Mesh(flameInnerGeo, flameMatInner);
+          flameInnerMesh.position.set(0.01, 0.0, 0.17);
+          crestGroup.add(flameInnerMesh);
+
+          // 4c. Symmetric circular arc of 14 beveled metallic gold 5-pointed stars
+          const starShape = createStarShape(0.056, 0.024);
+          const starGeo = new THREE.ExtrudeGeometry(starShape, {
+            depth: 0.022,
+            bevelEnabled: true,
+            bevelThickness: 0.007,
+            bevelSize: 0.005,
+            bevelSegments: 2
+          });
+          const starCount = 14;
+          const arcRadius = 0.56;
+          // Open at the bottom above the stepped plinth
+          const startAngle = -Math.PI * 0.24;
+          const endAngle = Math.PI * 1.24;
+          for (let i = 0; i < starCount; i++) {
+            const t = i / (starCount - 1);
+            const ang = startAngle + t * (endAngle - startAngle);
+            const starMesh = new THREE.Mesh(starGeo, goldMaterial);
+            starMesh.position.set(Math.cos(ang) * arcRadius, Math.sin(ang) * arcRadius + 0.11, 0.148);
+            starMesh.rotation.z = ang - Math.PI / 2;
+            crestGroup.add(starMesh);
+          }
+
+          // 5. Reverse Side Obsidian-Metal Plate
+          const backGeo = new THREE.ShapeGeometry(createShieldShape(0.91), 32);
+          backGeo.computeBoundingBox();
+          const bbb = backGeo.boundingBox;
+          const bSizeX = bbb.max.x - bbb.min.x;
+          const bSizeY = bbb.max.y - bbb.min.y;
+          const bPos = backGeo.attributes.position;
+          const bUv = new Float32Array(bPos.count * 2);
+          for (let i = 0; i < bPos.count; i++) {
+            bUv[i * 2] = 1 - (bPos.getX(i) - bbb.min.x) / bSizeX;
+            bUv[i * 2 + 1] = (bPos.getY(i) - bbb.min.y) / bSizeY;
+          }
+          backGeo.setAttribute('uv', new THREE.BufferAttribute(bUv, 2));
+
+          const backMat = new THREE.MeshStandardMaterial({
+            map: createBackPlateTexture(),
+            metalness: 0.65,
+            roughness: 0.36
+          });
+          const backMesh = new THREE.Mesh(backGeo, backMat);
+          backMesh.rotation.y = Math.PI;
+          backMesh.position.z = -0.128;
+          crestGroup.add(backMesh);
+
+          // Apply initial responsive pose
+          const initialPose = getScenePose(0);
+          Object.assign(currentPose, initialPose);
+          Object.assign(targetPose, initialPose);
+          applyHaloPose(initialPose);
+          scene.add(crestGroup);
+
+          // Resize handling
+          window.addEventListener('resize', onResize);
+          animate();
+        } catch (err) {
+          console.warn('WebGL unavailable, activating 2.5D crest fallback.', err);
+          fallbackCrest.style.display = 'block';
+          const initialPose = getScenePose(0);
+          applyHaloPose(initialPose);
+        }
+      }
+
+      function onResize() {
+        if (!camera || !renderer) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        if (!isOrbitMode) {
+          const pose = getScenePose(currentSlide);
+          applyHaloPose(pose);
+          targetPose.x = pose.x;
+          targetPose.y = pose.y;
+          targetPose.z = pose.z;
+          targetPose.rotX = pose.rotX;
+          targetPose.rotY = pose.rotY;
+          targetPose.scale = pose.scale;
+        }
+      }
+
+      function animate(time = 0) {
+        requestAnimationFrame(animate);
+        if (!crestGroup || !renderer || !scene || !camera) return;
+
+        const t = time * 0.001;
+        // Subtle museum breathing bob
+        const bobY = Math.sin(t * 0.85) * 0.032;
+
+        // Damped lerp toward target scene pose
+        const lerp = 0.055;
+        currentPose.x += (targetPose.x - currentPose.x) * lerp;
+        currentPose.y += (targetPose.y - currentPose.y) * lerp;
+        currentPose.z += (targetPose.z - currentPose.z) * lerp;
+        currentPose.scale += (targetPose.scale - currentPose.scale) * lerp;
+
+        if (isOrbitMode) {
+          currentPose.rotX += (orbitRotX - currentPose.rotX) * 0.1;
+          currentPose.rotY += (orbitRotY - currentPose.rotY) * 0.1;
+          camera.position.z += (orbitZoom - camera.position.z) * 0.08;
+        } else {
+          // Subtle mouse parallax tilt layered gently on top of scene pose
+          const pX = isMobile() ? 0 : mouseNormY * 0.05;
+          const pY = isMobile() ? 0 : mouseNormX * 0.075;
+          currentPose.rotX += (targetPose.rotX + pX - currentPose.rotX) * lerp;
+          currentPose.rotY += (targetPose.rotY + pY - currentPose.rotY) * lerp;
+          camera.position.z += (5.6 - camera.position.z) * 0.06;
+        }
+
+        crestGroup.position.set(currentPose.x, currentPose.y + bobY, currentPose.z);
+        crestGroup.rotation.set(currentPose.rotX, currentPose.rotY, 0);
+        crestGroup.scale.setScalar(currentPose.scale);
+
+        renderer.render(scene, camera);
+      }
+
+      /* ---------------------------------------------------------
+       * 8. BOOTSTRAP ON WINDOW LOAD
+       * --------------------------------------------------------- */
+      window.addEventListener('load', () => {
+        prepareSplitHeadings();
+        initThree();
+        revealSlideText(0);
+      });
+    })();
+  </script>
+</body>
+</html>

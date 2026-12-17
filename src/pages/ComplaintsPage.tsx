@@ -16,11 +16,16 @@ const COMPLAINT_CATEGORIES = [
 ];
 
 const STATUS_STYLE: Record<string, string> = {
-  Pending: 'bg-[#FBF3D5] text-[#8F6B0B]',
-  'In Review': 'bg-[#E8EFFA] text-[#0B2D6B]',
-  Resolved: 'bg-white text-[#0B2D6B] border border-[#DCE4F0]',
-  Closed: 'bg-slate-100 text-slate-700',
+  Pending: 'bg-[#e3b83e]/15 text-[#e3b83e]',
+  'In Review': 'bg-[#3b82f6]/15 text-[#3b82f6]',
+  Resolved: 'bg-emerald-500/15 text-emerald-400',
+  Closed: 'bg-white/10 text-white/75',
 };
+
+const inputCls =
+  'w-full px-3.5 py-2.5 rounded-xl bg-white/[0.06] focus:bg-white/[0.09] text-[13.5px] text-white outline-none';
+const selectCls =
+  'w-full px-3.5 py-2.5 rounded-xl bg-[#0c0f18] text-[13.5px] text-white outline-none';
 
 export function ComplaintsPage() {
   const navigate = useNavigate();
@@ -86,52 +91,43 @@ export function ComplaintsPage() {
   };
 
   return (
-    <div className="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-[72px] py-[40px] space-y-[22px] animate-page-enter">
-      {/* Header */}
-      <div className="space-y-[7px]">
-        <p className="font-bold text-[12px] leading-[17px] text-[#0B2D6B] tracking-wide">
-          STUDENT SUPPORT  /  COMPLAINTS
+    <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-6 animate-fade-in">
+      <div className="space-y-2 max-w-3xl">
+        <p className="text-[10.5px] uppercase tracking-[0.22em] text-[#e3b83e]">
+          Student Support · Complaints
         </p>
-        <h1 className="font-bold text-[40px] sm:text-[51px] leading-[1.1] tracking-[-1.53px] text-[#0B1B3A]">
+        <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-white">
           Make a complaint
         </h1>
-        <p className="text-[16px] leading-[23px] text-[#475B7A]">
+        <p className="text-[15px] text-white/75 font-light">
           Tell the student association about an issue you’re experiencing on campus.
         </p>
       </div>
 
-      {/* Main 2-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-[20px] items-start">
-        {/* Left Form Card */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-8 bg-white border border-[#DCE4F0] rounded-[15px] p-[24px] space-y-[15px]"
+          className="lg:col-span-8 rounded-2xl bg-[#090b12]/84 p-6 sm:p-7 space-y-4 shadow-lg shadow-black/25"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-bold text-[23px] leading-[33px] text-[#0B1B3A]">
-              Complaint details
-            </h2>
-            <span className="bg-[#E8EFFA] px-[10px] py-[5px] rounded-full font-bold text-[11px] text-[#0B2D6B]">
-              RUNSA WELFARE DESK
+            <h2 className="font-serif-editorial text-3xl text-white">Complaint details</h2>
+            <span className="rounded-lg bg-[#3b82f6]/12 px-3 py-1 text-[10.5px] uppercase tracking-[0.16em] text-[#3b82f6]">
+              RUNSA Welfare Desk
             </span>
           </div>
 
           {error && (
-            <div className="p-3 rounded-[9px] bg-rose-50 border border-rose-200 text-rose-700 text-[13px] font-medium">
+            <div className="p-3 rounded-xl bg-rose-950/50 text-rose-300 text-[13px]">
               {error}
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-[12px]">
-            <div className="space-y-[6px]">
-              <label className="block font-semibold text-[13px] text-[#0B1B3A]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="block text-[10.5px] uppercase tracking-[0.16em] text-[#8c8c94]">
                 Category *
               </label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px] text-[#0B1B3A]"
-              >
+              <select value={category} onChange={(e) => setCategory(e.target.value)} className={selectCls}>
                 {COMPLAINT_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -140,9 +136,9 @@ export function ComplaintsPage() {
               </select>
             </div>
 
-            <div className="space-y-[6px]">
-              <label className="block font-semibold text-[13px] text-[#0B1B3A]">
-                Email for follow-up (optional)
+            <div className="space-y-1.5">
+              <label className="block text-[10.5px] uppercase tracking-[0.16em] text-[#8c8c94]">
+                Email for follow up (optional)
               </label>
               <input
                 type="email"
@@ -150,44 +146,40 @@ export function ComplaintsPage() {
                 value={studentEmail}
                 onChange={(e) => setStudentEmail(e.target.value)}
                 placeholder="student@run.edu.ng"
-                className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px] text-[#0B1B3A] disabled:opacity-50"
+                className={`${inputCls} disabled:opacity-40`}
               />
             </div>
           </div>
 
           {!isAnonymous && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-[12px]">
-              <div className="space-y-[6px]">
-                <label className="block font-semibold text-[13px] text-[#0B1B3A]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <label className="block text-[10.5px] uppercase tracking-[0.16em] text-[#8c8c94]">
                   Your name (optional)
                 </label>
                 <input
                   value={studentName}
                   onChange={(e) => setStudentName(e.target.value)}
                   placeholder="Full name"
-                  className="w-full px-[13px] py-[10px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                  className={inputCls}
                 />
               </div>
-              <div className="space-y-[6px]">
-                <label className="block font-semibold text-[13px] text-[#0B1B3A]">
+              <div className="space-y-1.5">
+                <label className="block text-[10.5px] uppercase tracking-[0.16em] text-[#8c8c94]">
                   Matric number (optional)
                 </label>
                 <input
                   value={matricNumber}
                   onChange={(e) => setMatricNumber(e.target.value)}
                   placeholder="RUN/..."
-                  className="w-full px-[13px] py-[10px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                  className={inputCls}
                 />
               </div>
-              <div className="space-y-[6px]">
-                <label className="block font-semibold text-[13px] text-[#0B1B3A]">
+              <div className="space-y-1.5">
+                <label className="block text-[10.5px] uppercase tracking-[0.16em] text-[#8c8c94]">
                   Urgency
                 </label>
-                <select
-                  value={priority}
-                  onChange={(e) => setPriority(e.target.value)}
-                  className="w-full px-[13px] py-[10px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
-                >
+                <select value={priority} onChange={(e) => setPriority(e.target.value)} className={selectCls}>
                   <option value="Low">Low</option>
                   <option value="Medium">Medium</option>
                   <option value="High">High</option>
@@ -197,9 +189,9 @@ export function ComplaintsPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-[12px]">
-            <div className="space-y-[6px]">
-              <label className="block font-semibold text-[13px] text-[#0B1B3A]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="block text-[10.5px] uppercase tracking-[0.16em] text-[#8c8c94]">
                 Subject *
               </label>
               <input
@@ -207,25 +199,25 @@ export function ComplaintsPage() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="e.g. Study room lighting"
-                className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                className={inputCls}
               />
             </div>
 
-            <div className="space-y-[6px]">
-              <label className="block font-semibold text-[13px] text-[#0B1B3A]">
+            <div className="space-y-1.5">
+              <label className="block text-[10.5px] uppercase tracking-[0.16em] text-[#8c8c94]">
                 Location on campus
               </label>
               <input
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g. Tekena Tamuno Library, Hostel Block B"
-                className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+                className={inputCls}
               />
             </div>
           </div>
 
-          <div className="space-y-[6px]">
-            <label className="block font-semibold text-[13px] text-[#0B1B3A]">
+          <div className="space-y-1.5">
+            <label className="block text-[10.5px] uppercase tracking-[0.16em] text-[#8c8c94]">
               Describe what happened *
             </label>
             <textarea
@@ -234,22 +226,22 @@ export function ComplaintsPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Explain what happened, where it happened, and when..."
-              className="w-full px-[13px] py-[11px] rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[14px]"
+              className={inputCls}
             />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label className="inline-flex items-center gap-2 text-[13px] font-medium text-[#475B7A] cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-[13px] text-white/80 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isAnonymous}
                 onChange={(e) => setIsAnonymous(e.target.checked)}
-                className="accent-[#0B2D6B]"
+                className="accent-[#3b82f6]"
               />
               Submit anonymously
             </label>
 
-            <label className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#0B2D6B] cursor-pointer hover:underline">
+            <label className="inline-flex items-center gap-2 text-[13px] text-[#3b82f6] cursor-pointer hover:text-white transition-colors">
               <FileUp className="w-4 h-4" />
               <span>{attachment ? attachment.name : 'Attach photo / PDF (optional)'}</span>
               <input
@@ -265,34 +257,34 @@ export function ComplaintsPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="bg-[#0B2D6B] hover:bg-[#163F87] text-white font-semibold text-[14px] px-[16px] py-[11px] rounded-[9px] transition disabled:opacity-60 cursor-pointer"
+              className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white font-semibold text-[12px] uppercase tracking-[0.16em] px-5 py-3 transition disabled:opacity-60 cursor-pointer"
             >
-              {submitting ? 'Submitting...' : 'Submit complaint  →'}
+              {submitting ? 'Submitting...' : 'Submit complaint →'}
             </button>
           </div>
 
-          <p className="text-[12px] font-medium text-[#475B7A]">
-            Your report is stored securely and receives a unique RUNSA tracking code for follow-up.
+          <p className="text-[12px] text-[#8c8c94]">
+            Your report is stored securely and receives a unique RUNSA tracking code for follow up.
           </p>
         </form>
 
         {/* Right Guidance & Live Ticket Tracker */}
-        <div className="lg:col-span-4 space-y-4">
-          <div className="bg-[#E8EFFA] border border-[#D4E0F2] rounded-[15px] p-[24px] space-y-[14px]">
-            <h2 className="font-bold text-[20px] leading-[28px] text-[#0B1B3A]">
-              Before you submit
-            </h2>
-            <p className="text-[14px] leading-[20px] text-[#475B7A]">
+        <div className="lg:col-span-4 space-y-5">
+          <div className="rounded-2xl bg-[#090b12]/84 p-6 space-y-3 shadow-lg shadow-black/25">
+            <h2 className="font-serif-editorial text-2xl text-white">Before you submit</h2>
+            <p className="text-[13.5px] leading-relaxed text-[#8c8c94] font-light">
               Include what happened, where it happened, and when. Avoid sharing passwords or other sensitive information.
             </p>
-            <h3 className="font-bold text-[14px] text-[#0B1B3A]">For urgent safety concerns</h3>
-            <p className="text-[14px] leading-[20px] text-[#475B7A]">
+            <h3 className="text-[11px] uppercase tracking-[0.18em] text-[#e3b83e] pt-1">
+              For urgent safety concerns
+            </h3>
+            <p className="text-[13.5px] leading-relaxed text-[#8c8c94] font-light">
               Contact Redeemer’s University Campus Security or the University Health Centre directly. This form is reviewed by the RUNSA Welfare Desk.
             </p>
           </div>
 
-          <div className="bg-white border border-[#DCE4F0] rounded-[15px] p-[24px] space-y-3">
-            <h3 className="font-bold text-[17px] text-[#0B1B3A]">Track an existing ticket</h3>
+          <div className="rounded-2xl bg-[#090b12]/84 p-6 space-y-3 shadow-lg shadow-black/25">
+            <h3 className="font-serif-editorial text-2xl text-white">Track an existing ticket</h3>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -301,55 +293,55 @@ export function ComplaintsPage() {
               className="flex gap-2"
             >
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-[#475B7A] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#8c8c94] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   value={trackCode}
                   onChange={(e) => setTrackCode(e.target.value)}
-                  placeholder="RUNSA-26-1089"
-                  className="w-full pl-9 pr-3 py-2 rounded-[8px] bg-[#F5F7FB] border border-[#DCE4F0] text-[13px] font-mono uppercase"
+                  placeholder="RUNSA261089"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/[0.06] focus:bg-white/[0.09] text-[13px] text-white font-mono uppercase outline-none"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-[8px] bg-[#0B2D6B] text-white text-[13px] font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[12px] uppercase tracking-[0.12em] font-semibold cursor-pointer"
               >
                 Track
               </button>
             </form>
 
-            <div className="flex flex-wrap gap-1.5 text-[11px] text-[#475B7A]">
+            <div className="flex flex-wrap gap-1.5 text-[11px] text-[#8c8c94]">
               <span>Examples:</span>
-              {['RUNSA-26-1042', 'RUNSA-26-1089', 'RUNSA-26-1104'].map((c) => (
+              {['RUNSA261042', 'RUNSA261089', 'RUNSA261104'].map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => handleTrack(c)}
-                  className="px-2 py-0.5 rounded bg-[#E8EFFA] text-[#0B2D6B] font-mono font-semibold cursor-pointer"
+                  className="px-2.5 py-0.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[#3b82f6] font-mono cursor-pointer transition"
                 >
                   {c}
                 </button>
               ))}
             </div>
 
-            {trackError && <p className="text-[12px] text-rose-700 font-medium">{trackError}</p>}
+            {trackError && <p className="text-[12px] text-rose-400">{trackError}</p>}
 
             {tracked && (
-              <div className="p-3.5 rounded-[10px] bg-[#F5F7FB] border border-[#DCE4F0] space-y-2 animate-fade-in">
+              <div className="p-4 rounded-xl bg-white/[0.04] space-y-2 animate-fade-in">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-bold text-[12px] text-[#0B2D6B]">
+                  <span className="font-mono text-[12px] text-[#e3b83e]">
                     {tracked.tracking_code}
                   </span>
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                    className={`px-2.5 py-0.5 rounded-lg text-[10px] uppercase tracking-[0.14em] ${
                       STATUS_STYLE[tracked.status || 'Pending'] || ''
                     }`}
                   >
                     {tracked.status}
                   </span>
                 </div>
-                <div className="font-semibold text-[13px] text-[#0B1B3A]">{tracked.subject}</div>
+                <div className="text-[13.5px] font-medium text-white">{tracked.subject}</div>
                 {tracked.admin_response && (
-                  <p className="text-[12px] text-[#475B7A] bg-white p-2.5 rounded-[8px] border border-[#DCE4F0]">
+                  <p className="text-[12px] text-[#8c8c94] rounded-xl bg-black/50 p-3">
                     {tracked.admin_response}
                   </p>
                 )}

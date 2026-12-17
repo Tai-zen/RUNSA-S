@@ -5,6 +5,7 @@ import type {
   Complaint,
   EventItem,
   Executive,
+  GalleryItem,
   MemoItem,
   Programme,
 } from './types';
@@ -151,6 +152,16 @@ export const api = {
     request<CampusLandmark>('/api/landmarks', { method: 'POST', body: JSON.stringify(data) }),
   deleteLandmark: (id: number) =>
     request<{ deleted: boolean }>(`/api/landmarks/${id}`, { method: 'DELETE' }),
+
+  // Gallery
+  getGallery: (category?: string) => {
+    const qs = category && category !== 'All' ? `?category=${encodeURIComponent(category)}` : '';
+    return request<GalleryItem[]>(`/api/gallery${qs}`);
+  },
+  createGalleryItem: (formData: FormData) =>
+    request<GalleryItem>('/api/gallery', { method: 'POST', body: formData }),
+  deleteGalleryItem: (id: number) =>
+    request<{ deleted: boolean }>(`/api/gallery/${id}`, { method: 'DELETE' }),
 
   // Admin stats
   getAdminStats: () => request<AdminStats>('/api/admin/stats'),

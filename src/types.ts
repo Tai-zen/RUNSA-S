@@ -117,6 +117,18 @@ export interface CampusLandmark {
   hours: string;
 }
 
+export interface GalleryItem {
+  id: number;
+  title: string;
+  category: string;
+  caption: string;
+  event_date: string;
+  photographer: string;
+  image_url: string;
+  is_featured: number;
+  created_at: string;
+}
+
 export interface AdminStats {
   executives: number;
   programmes: number;
@@ -125,4 +137,5 @@ export interface AdminStats {
   openComplaints: number;
   totalComplaints: number;
   landmarks: number;
+  gallery?: number;
 }
