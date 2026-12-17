@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B2D6B"/>
+      <stop offset="100%" stop-color="#143F8F"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#D4AF37"/>
+      <stop offset="100%" stop-color="#F2D16B"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <circle cx="720" cy="120" r="180" fill="#D4AF37" fill-opacity="0.12"/>
+  <circle cx="80" cy="880" r="220" fill="#D4AF37" fill-opacity="0.14"/>
+  <rect x="48" y="48" width="704" height="904" rx="24" fill="none" stroke="url(#gold)" stroke-width="3"/>
+  <text x="400" y="130" text-anchor="middle" fill="#F2D16B" font-family="Georgia, serif" font-size="22" letter-spacing="4">REDEEMER'S UNIVERSITY, EDE</text>
+  <text x="400" y="175" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-weight="bold" font-size="30">RUNSA CULTURAL &amp; ARTS CARNIVAL</text>
+  <rect x="260" y="205" width="280" height="4" fill="url(#gold)"/>
+  <text x="400" y="310" text-anchor="middle" fill="#FFFFFF" font-family="Georgia, serif" font-size="56" font-weight="bold">RUNSA WEEK</text>
+  <text x="400" y="375" text-anchor="middle" fill="#F2D16B" font-family="Arial, sans-serif" font-size="42" font-weight="bold">2026 EDITION</text>
+  <rect x="110" y="430" width="580" height="270" rx="18" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.25"/>
+  <text x="400" y="490" text-anchor="middle" fill="#F2D16B" font-family="Arial, sans-serif" font-size="22" font-weight="bold">HIGHLIGHTS</text>
+  <text x="400" y="540" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22">Monday: Opening Symposium &amp; Career Fair</text>
+  <text x="400" y="585" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22">Wednesday: Inter-Faculty Marathon &amp; Football</text>
+  <text x="400" y="630" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22">Friday: Cultural Heritage Parade &amp; Gala</text>
+  <text x="400" y="675" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22">Sunday: Thanksgiving Service at Chapel</text>
+  <text x="400" y="790" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="24" font-weight="bold">Venue: University Main Auditorium &amp; Sports Complex</text>
+  <text x="400" y="840" text-anchor="middle" fill="#F2D16B" font-family="Arial, sans-serif" font-size="22">Running with the Vision • Office of the Social Director</text>
+</svg>

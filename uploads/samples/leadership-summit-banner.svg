@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="ebg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#071F4A"/>
+      <stop offset="55%" stop-color="#0B2D6B"/>
+      <stop offset="100%" stop-color="#163F87"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#ebg)"/>
+  <circle cx="1050" cy="120" r="240" fill="#D4AF37" fill-opacity="0.18"/>
+  <circle cx="160" cy="540" r="190" fill="#FFFFFF" fill-opacity="0.06"/>
+  <rect x="44" y="44" width="1112" height="542" rx="22" fill="none" stroke="#D4AF37" stroke-opacity="0.75" stroke-width="2"/>
+  <text x="90" y="130" fill="#F2D16B" font-family="Arial, sans-serif" font-size="22" font-weight="bold" letter-spacing="3">RUNSA OFFICIAL CAMPUS EVENT</text>
+  <text x="90" y="220" fill="#FFFFFF" font-family="Georgia, serif" font-size="54" font-weight="bold">RUNSA Innovation &amp; Leadership</text>
+  <text x="90" y="290" fill="#FFFFFF" font-family="Georgia, serif" font-size="54" font-weight="bold">Summit 2026</text>
+  <text x="90" y="365" fill="#DCE7FF" font-family="Arial, sans-serif" font-size="26">Building Purpose-Driven Leaders • Redeemer's University, Ede</text>
+  <rect x="90" y="430" width="380" height="72" rx="12" fill="#D4AF37"/>
+  <text x="280" y="475" text-anchor="middle" fill="#071F4A" font-family="Arial, sans-serif" font-size="24" font-weight="bold">Main Auditorium • 10:00 AM</text>
+</svg>
