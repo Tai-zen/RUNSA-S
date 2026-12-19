@@ -1,24 +1,35 @@
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync as DatabaseSyncType } from 'node:sqlite';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const DATA_DIR = IS_VERCEL ? path.join('/tmp', 'runsa-data') : path.resolve(process.cwd(), 'data');
+const UPLOADS_DIR = IS_VERCEL ? path.join('/tmp', 'runsa-uploads') : path.resolve(process.cwd(), 'uploads');
 
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-}
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-}
+let sqliteInstance: DatabaseSyncType | null = null;
 
-const DB_PATH = path.join(DATA_DIR, 'runsa.db');
-export const db = new DatabaseSync(DB_PATH);
+function initLocalDb(): DatabaseSyncType {
+  if (sqliteInstance) return sqliteInstance;
 
-db.exec('PRAGMA journal_mode = WAL;');
-db.exec('PRAGMA foreign_keys = ON;');
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
 
-db.exec(`
+  // Loaded lazily so Vercel/serverless environments using Supabase never load node:sqlite or write to disk
+  const require = createRequire(import.meta.url);
+  const { DatabaseSync } = require('node:sqlite') as { DatabaseSync: typeof DatabaseSyncType };
+
+  const DB_PATH = path.join(DATA_DIR, 'runsa.db');
+  const instance = new DatabaseSync(DB_PATH);
+
+  instance.exec('PRAGMA journal_mode = WAL;');
+  instance.exec('PRAGMA foreign_keys = ON;');
+
+  instance.exec(`
   CREATE TABLE IF NOT EXISTS association_info (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     name TEXT NOT NULL,
@@ -152,5 +163,17 @@ db.exec(`
     value TEXT NOT NULL
   );
 `);
+
+  sqliteInstance = instance;
+  return instance;
+}
+
+export const db = new Proxy({} as DatabaseSyncType, {
+  get(_target, prop) {
+    const instance = initLocalDb();
+    const value = Reflect.get(instance, prop, instance);
+    return typeof value === 'function' ? value.bind(instance) : value;
+  },
+});
 
 export { UPLOADS_DIR, DATA_DIR };

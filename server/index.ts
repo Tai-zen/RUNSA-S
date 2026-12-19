@@ -17,7 +17,9 @@ import {
   verifySupabaseAdminToken,
 } from './supabase.ts';
 
-seedDatabase();
+if (!isSupabaseConfigured() && !process.env.VERCEL) {
+  seedDatabase();
+}
 
 const app = express();
 app.set('trust proxy', 1);
@@ -28,7 +30,9 @@ const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toSt
 const COOKIE_NAME = 'runsa_admin_token';
 
 app.use(express.json({ limit: '4mb' }));
-app.use('/uploads', express.static(UPLOADS_DIR));
+if (!process.env.VERCEL) {
+  app.use('/uploads', express.static(UPLOADS_DIR));
+}
 
 // File upload handling (memory storage so uploads stream cleanly to Supabase Storage or disk fallback)
 const allowedExtensions = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.pdf']);
@@ -252,11 +256,24 @@ async function requireAdmin(req: Request, res: Response, next: NextFunction) {
 
 // Health check
 app.get('/api/health', (_req, res) => {
+  const supabaseReady = isSupabaseConfigured();
   res.json({
-    ok: true,
+    ok: supabaseReady || !process.env.VERCEL,
     service: 'RUNSA Portal API',
-    backend: isSupabaseConfigured() ? 'supabase' : 'local',
+    backend: supabaseReady ? 'supabase' : process.env.VERCEL ? 'unconfigured' : 'local',
   });
+});
+
+// On Vercel, Supabase must be configured via Environment Variables (local SQLite does not persist in serverless)
+app.use('/api', (req, res, next) => {
+  if (process.env.VERCEL && !isSupabaseConfigured() && req.path !== '/health') {
+    res.status(503).json({
+      error:
+        'Supabase environment variables are missing on Vercel. Add SUPABASE_URL and SUPABASE_SECRET_KEY in Vercel Project Settings and redeploy.',
+    });
+    return;
+  }
+  next();
 });
 
 // Signed direct upload URL for admin media (bypasses proxy multipart size limits when Supabase is active)
@@ -1933,9 +1950,9 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'API endpoint not found.' });
 });
 
-// Serve built Vite frontend in production
+// Serve built Vite frontend in standalone production (Vercel serves dist/ via CDN)
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
-if (fs.existsSync(DIST_DIR)) {
+if (!process.env.VERCEL && fs.existsSync(DIST_DIR)) {
   app.use(express.static(DIST_DIR));
   app.use((req, res, next) => {
     if (req.method !== 'GET' || req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
@@ -1961,7 +1978,13 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   res.status(status).json({ error: message });
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  const mode = isSupabaseConfigured() ? 'Supabase' : 'Local SQLite fallback (set SUPABASE_* env vars to enable Supabase)';
-  console.log(`RUNSA Portal API running on http://0.0.0.0:${PORT} [${mode}]`);
-});
+export default app;
+
+if (!process.env.VERCEL) {
+  app.listen(PORT, '0.0.0.0', () => {
+    const mode = isSupabaseConfigured()
+      ? 'Supabase'
+      : 'Local SQLite fallback (set SUPABASE_* env vars to enable Supabase)';
+    console.log(`RUNSA Portal API running on http://0.0.0.0:${PORT} [${mode}]`);
+  });
+}
