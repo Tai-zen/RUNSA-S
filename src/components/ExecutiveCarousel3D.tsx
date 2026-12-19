@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Mail, Maximize2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Mail, X } from 'lucide-react';
 import type { Executive } from '../types';
 
 interface ExecutiveCarousel3DProps {
@@ -8,20 +8,20 @@ interface ExecutiveCarousel3DProps {
 
 const CARD_PALETTES = [
   {
-    bg: 'linear-gradient(155deg, #101524 0%, #1c2c4d 52%, #07090f 100%)',
-    glow: 'rgba(227, 184, 62, 0.22)',
+    bg: 'linear-gradient(155deg, #0f52ba 0%, #072b66 52%, #03163b 100%)',
+    glow: 'rgba(227, 184, 62, 0.24)',
   },
   {
-    bg: 'linear-gradient(155deg, #181410 0%, #3b2d18 52%, #07090f 100%)',
-    glow: 'rgba(59, 130, 246, 0.22)',
+    bg: 'linear-gradient(155deg, #0b4197 0%, #03163b 55%, #0b0e14 100%)',
+    glow: 'rgba(95, 165, 255, 0.24)',
   },
   {
-    bg: 'linear-gradient(155deg, #0d1a26 0%, #1b3d5c 52%, #07090f 100%)',
-    glow: 'rgba(227, 184, 62, 0.18)',
+    bg: 'linear-gradient(155deg, #125cc8 0%, #0b4197 52%, #03163b 100%)',
+    glow: 'rgba(246, 185, 34, 0.20)',
   },
   {
-    bg: 'linear-gradient(155deg, #161221 0%, #2d234a 52%, #07090f 100%)',
-    glow: 'rgba(96, 165, 250, 0.22)',
+    bg: 'linear-gradient(155deg, #072b66 0%, #0c48a5 52%, #03163b 100%)',
+    glow: 'rgba(130, 185, 255, 0.24)',
   },
 ];
 
@@ -362,6 +362,8 @@ export function ExecutiveCarousel3D({ executives }: ExecutiveCarousel3DProps) {
                   if (pointerMovedRef.current) return;
                   if (idx !== activeIndex) {
                     goToIndex(idx);
+                  } else {
+                    setExpandedId(exec.id);
                   }
                 }}
                 className="carousel3d-card cursor-pointer"
@@ -398,21 +400,9 @@ export function ExecutiveCarousel3D({ executives }: ExecutiveCarousel3DProps) {
                     isCenter ? 'opacity-100' : 'opacity-0'
                   }`}
                 >
-                  <span className="px-2.5 py-1 rounded-full bg-[#090b12]/72 backdrop-blur-md text-[10.5px] font-semibold tracking-[0.16em] text-[#3b82f6] tabular-nums">
+                  <span className="px-2.5 py-1 rounded-full bg-[#03163b]/75 backdrop-blur-md text-[10.5px] font-semibold tracking-[0.16em] text-[#82b9ff] tabular-nums">
                     {num} / {String(executives.length).padStart(2, '0')}
                   </span>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setExpandedId(exec.id);
-                    }}
-                    className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#090b12]/72 backdrop-blur-md text-white/90 hover:text-white hover:bg-[#2563eb] text-[11px] uppercase tracking-[0.14em] transition-colors cursor-pointer"
-                  >
-                    <Maximize2 className="w-3 h-3" />
-                    <span>Expand</span>
-                  </button>
                 </div>
 
                 {/* Active Center Card Info Overlay */}
@@ -434,19 +424,19 @@ export function ExecutiveCarousel3D({ executives }: ExecutiveCarousel3DProps) {
                     {exec.full_name}
                   </h2>
 
-                  <div className="text-[12px] text-[#8c8c94] truncate mb-2">
+                  <div className="text-[12px] text-[#9ec5f8] truncate mb-2">
                     {exec.department} · {exec.faculty}
                   </div>
 
                   {exec.bio && (
-                    <p className="text-[12.5px] leading-[1.55] text-white/75 line-clamp-2 font-light mb-2.5">
+                    <p className="text-[12.5px] leading-[1.55] text-[#f8fafc]/80 line-clamp-2 font-light mb-2.5">
                       {exec.bio}
                     </p>
                   )}
 
                   {exec.email && (
-                    <div className="flex items-center gap-1.5 text-[11.5px] text-[#8c8c94]">
-                      <Mail className="w-3.5 h-3.5 text-[#3b82f6] shrink-0" />
+                    <div className="flex items-center gap-1.5 text-[11.5px] text-[#9ec5f8]">
+                      <Mail className="w-3.5 h-3.5 text-[#5fa5ff] shrink-0" />
                       <a
                         href={`mailto:${exec.email}`}
                         onClick={(e) => e.stopPropagation()}
@@ -486,12 +476,12 @@ export function ExecutiveCarousel3D({ executives }: ExecutiveCarousel3DProps) {
               onClick={() => goToIndex(activeIndex - 1)}
               disabled={activeIndex <= 0}
               aria-label="Previous executive"
-              className="w-9 h-9 rounded-full bg-[#090b12]/82 text-white/80 hover:bg-[#2563eb] hover:text-white disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-black/25"
+              className="w-9 h-9 rounded-full bg-[var(--surface-card-strong)] border border-[var(--hairline)] text-[var(--text-secondary)] hover:bg-[var(--accent-deep)] hover:text-white disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors cursor-pointer shadow-[var(--shadow-card)]"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
 
-            <div className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#090b12]/82 shadow-lg shadow-black/25">
+            <div className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-[var(--surface-card-strong)] border border-[var(--hairline)] shadow-[var(--shadow-card)]">
               {dotWindow.map((idx) => {
                 const isActive = idx === activeIndex;
                 return (
@@ -502,14 +492,14 @@ export function ExecutiveCarousel3D({ executives }: ExecutiveCarousel3DProps) {
                     onClick={() => goToIndex(idx)}
                     className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
                       isActive
-                        ? 'w-5 bg-[#e3b83e]'
-                        : 'w-1.5 bg-white/30 hover:bg-white/60'
+                        ? 'w-5 bg-[var(--gold)]'
+                        : 'w-1.5 bg-[#03163b]/20 dark:bg-[#f8fafc]/30 hover:bg-[#03163b]/45 dark:hover:bg-[#f8fafc]/60'
                     }`}
                   />
                 );
               })}
               {executives.length > 10 && (
-                <span className="text-[11px] text-[#8c8c94] tabular-nums ml-1.5">
+                <span className="text-[11px] text-[var(--text-muted)] tabular-nums ml-1.5">
                   {activeIndex + 1} / {executives.length}
                 </span>
               )}
@@ -520,14 +510,14 @@ export function ExecutiveCarousel3D({ executives }: ExecutiveCarousel3DProps) {
               onClick={() => goToIndex(activeIndex + 1)}
               disabled={activeIndex >= executives.length - 1}
               aria-label="Next executive"
-              className="w-9 h-9 rounded-full bg-[#090b12]/82 text-white/80 hover:bg-[#2563eb] hover:text-white disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors cursor-pointer shadow-lg shadow-black/25"
+              className="w-9 h-9 rounded-full bg-[var(--surface-card-strong)] border border-[var(--hairline)] text-[var(--text-secondary)] hover:bg-[var(--accent-deep)] hover:text-white disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors cursor-pointer shadow-[var(--shadow-card)]"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
-          <p className="text-[11.5px] text-[#8c8c94]">
-            Drag, scroll, use arrow keys, or click a card to focus
+          <p className="text-[11.5px] text-[var(--text-muted)]">
+            Drag, scroll, use arrow keys, or click the active card to view profile
           </p>
         </div>
       )}
@@ -538,25 +528,25 @@ export function ExecutiveCarousel3D({ executives }: ExecutiveCarousel3DProps) {
           onClick={(e) => {
             if (e.target === e.currentTarget) setExpandedId(null);
           }}
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+          className="fixed inset-0 z-50 bg-black/40 dark:bg-black/70 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
         >
-          <div className="w-full max-w-[740px] max-h-[90vh] overflow-y-auto editorial-scroll rounded-3xl bg-[#090b12]/95 shadow-2xl shadow-black/70">
-            <div className="flex items-center justify-between px-6 py-4">
-              <span className="text-[10.5px] uppercase tracking-[0.2em] text-[#e3b83e]">
+          <div className="w-full max-w-[740px] max-h-[90vh] overflow-y-auto editorial-scroll rounded-3xl bg-[var(--surface-card-strong)] border border-[var(--hairline)] shadow-2xl">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--hairline)]">
+              <span className="text-[10.5px] uppercase tracking-[0.2em] text-[var(--gold)] font-medium">
                 Executive Profile · {expandedExec.session_year}
               </span>
               <button
                 type="button"
                 onClick={() => setExpandedId(null)}
                 aria-label="Close profile"
-                className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-white/80 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="px-6 pb-6 grid grid-cols-1 md:grid-cols-[240px_1fr] gap-6">
-              <div className="relative rounded-2xl overflow-hidden aspect-[3/4] max-w-[240px] mx-auto w-full bg-[#0c0f18]">
+            <div className="p-6 grid grid-cols-1 md:grid-cols-[240px_1fr] gap-6">
+              <div className="relative rounded-2xl overflow-hidden aspect-[3/4] max-w-[240px] mx-auto w-full bg-[#03163b]">
                 {expandedExec.photo_url && !brokenImages.has(expandedExec.id) ? (
                   <img
                     src={expandedExec.photo_url}
@@ -574,25 +564,25 @@ export function ExecutiveCarousel3D({ executives }: ExecutiveCarousel3DProps) {
 
               <div className="flex flex-col justify-between gap-4">
                 <div className="space-y-2.5">
-                  <div className="text-[11px] uppercase tracking-[0.18em] text-[#e3b83e] font-semibold">
+                  <div className="text-[11px] uppercase tracking-[0.18em] text-[var(--gold)] font-semibold">
                     {expandedExec.position}
                   </div>
-                  <h2 className="font-serif-editorial text-3xl text-white leading-tight">
+                  <h2 className="font-serif-editorial text-3xl text-[var(--text-primary)] leading-tight">
                     {expandedExec.full_name}
                   </h2>
-                  <div className="text-[13px] text-[#8c8c94]">
+                  <div className="text-[13px] text-[var(--text-muted)]">
                     {expandedExec.department} · {expandedExec.faculty}
                     {expandedExec.level ? ` · ${expandedExec.level}` : ''}
                   </div>
 
                   {expandedExec.bio && (
-                    <p className="text-[14px] leading-[1.65] text-white/80 font-light pt-2">
+                    <p className="text-[14px] leading-[1.65] text-[var(--text-secondary)] font-light pt-2">
                       {expandedExec.bio}
                     </p>
                   )}
 
                   {expandedExec.manifesto_quote && (
-                    <blockquote className="rounded-2xl bg-white/[0.04] px-4 py-3 text-[13px] italic text-white/85">
+                    <blockquote className="rounded-2xl bg-[var(--surface-subtle)] border border-[var(--hairline)] px-4 py-3 text-[13px] italic text-[var(--text-secondary)]">
                       “{expandedExec.manifesto_quote}”
                     </blockquote>
                   )}
@@ -601,9 +591,9 @@ export function ExecutiveCarousel3D({ executives }: ExecutiveCarousel3DProps) {
                     <div className="pt-1">
                       <a
                         href={`mailto:${expandedExec.email}`}
-                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[12.5px] text-white/85 hover:text-white transition-colors"
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] text-[12.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                       >
-                        <Mail className="w-3.5 h-3.5 text-[#3b82f6]" />
+                        <Mail className="w-3.5 h-3.5 text-[var(--accent)]" />
                         <span>{expandedExec.email}</span>
                       </a>
                     </div>
@@ -622,7 +612,7 @@ export function ExecutiveCarousel3D({ executives }: ExecutiveCarousel3DProps) {
                           setExpandedId(executives[prevIdx].id);
                         }
                       }}
-                      className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[12px] text-white transition-colors cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] text-[12px] text-[var(--text-primary)] transition-colors cursor-pointer"
                     >
                       Previous
                     </button>
@@ -636,7 +626,7 @@ export function ExecutiveCarousel3D({ executives }: ExecutiveCarousel3DProps) {
                           setExpandedId(executives[nextIdx].id);
                         }
                       }}
-                      className="px-4 py-2 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-[12px] text-white transition-colors cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-[12px] text-white transition-colors cursor-pointer"
                     >
                       Next
                     </button>

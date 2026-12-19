@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Calendar, Camera, ChevronLeft, ChevronRight, Image as ImageIcon, Plus, Trash2, Upload, X } from 'lucide-react';
-import { api } from '../api';
+import { api, tryDirectSupabaseUpload } from '../api';
+import { prepareFileForUpload } from '../utils/imageUpload';
 import type { GalleryItem } from '../types';
 
 const GALLERY_CATEGORIES = [
@@ -86,15 +87,28 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
     setUploadError('');
     setSubmitting(true);
     try {
-      const fd = new FormData();
-      fd.append('title', title);
-      fd.append('category', formCategory);
-      fd.append('caption', caption);
-      fd.append('event_date', eventDate);
-      fd.append('photographer', photographer);
-      fd.append('image', imageFile);
+      const preparedImg = await prepareFileForUpload(imageFile);
+      const directUrl = await tryDirectSupabaseUpload(preparedImg, 'gallery');
 
-      await api.createGalleryItem(fd);
+      if (directUrl) {
+        await api.createGalleryItem({
+          title: title.trim(),
+          category: formCategory,
+          caption: caption.trim(),
+          event_date: eventDate,
+          photographer: photographer.trim() || 'RUNSA Media',
+          image_url: directUrl,
+        });
+      } else {
+        const fd = new FormData();
+        fd.append('title', title.trim());
+        fd.append('category', formCategory);
+        fd.append('caption', caption.trim());
+        fd.append('event_date', eventDate);
+        fd.append('photographer', photographer.trim() || 'RUNSA Media');
+        fd.append('image', preparedImg);
+        await api.createGalleryItem(fd);
+      }
       setTitle('');
       setCaption('');
       setImageFile(null);
@@ -119,13 +133,13 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
     <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-6 animate-fade-in">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-2">
-          <p className="text-[10.5px] uppercase tracking-[0.22em] text-[#e3b83e]">
+          <p className="text-[10.5px] uppercase tracking-[0.22em] text-[var(--gold)]">
             Student Association · Media Archive
           </p>
-          <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-white">
+          <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-[var(--text-primary)]">
             Campus gallery
           </h1>
-          <p className="text-[15px] text-white/75 font-light max-w-2xl">
+          <p className="text-[15px] text-[var(--text-secondary)] font-light max-w-2xl">
             Moments from student governance, cultural celebrations, athletics, and academic life at Redeemer’s University.
           </p>
         </div>
@@ -134,7 +148,7 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
           <button
             type="button"
             onClick={() => setUploadOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.16em] px-4 py-2.5 transition cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[11px] uppercase tracking-[0.16em] px-4 py-2.5 transition cursor-pointer shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Add photo</span>
@@ -154,8 +168,8 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
             }}
             className={`px-4 py-2 rounded-xl text-[11px] uppercase tracking-[0.16em] transition cursor-pointer ${
               category === cat
-                ? 'bg-[#2563eb] text-white'
-                : 'bg-white/[0.06] text-[#8c8c94] hover:bg-white/[0.12] hover:text-white'
+                ? 'bg-[var(--accent-deep)] text-white shadow-sm'
+                : 'bg-[var(--surface-subtle)] border border-[var(--hairline)] text-[var(--text-muted)] hover:bg-[var(--surface-subtle-hover)] hover:text-[var(--text-primary)]'
             }`}
           >
             {cat}
@@ -165,9 +179,9 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
 
       {/* Gallery Grid */}
       {loading ? (
-        <div className="py-14 text-center text-[#8c8c94] text-sm">Loading campus gallery...</div>
+        <div className="py-14 text-center text-[var(--text-muted)] text-sm">Loading campus gallery...</div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl bg-[#090b12]/82 p-12 text-center text-[#8c8c94]">
+        <div className="obsidian-surface p-12 text-center text-[var(--text-muted)]">
           No gallery photos found in this category yet.
         </div>
       ) : (
@@ -178,9 +192,9 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
               <article
                 key={item.id}
                 onClick={() => setLightboxIndex(idx)}
-                className="group rounded-2xl bg-[#090b12]/84 overflow-hidden flex flex-col card-lift shadow-lg shadow-black/25 cursor-pointer"
+                className="group obsidian-surface overflow-hidden flex flex-col card-lift cursor-pointer"
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0c111e]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#03163b]">
                   {item.image_url && !isBroken ? (
                     <img
                       src={item.image_url}
@@ -190,37 +204,37 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-white/40 bg-gradient-to-br from-[#0e1526] to-[#07090f]">
-                      <ImageIcon className="w-8 h-8 text-[#e3b83e]/60" />
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[#f8fafc]/50 bg-gradient-to-br from-[#0b4197] to-[#03163b]">
+                      <ImageIcon className="w-8 h-8 text-[#e3b83e]/75" />
                       <span className="text-[11px] uppercase tracking-[0.16em]">Campus Photo</span>
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#090b12]/85 via-transparent to-transparent pointer-events-none" />
-                  <span className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-lg bg-[#090b12]/80 backdrop-blur-md text-[10px] uppercase tracking-[0.16em] text-[#e3b83e]">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#03163b]/85 via-transparent to-transparent pointer-events-none" />
+                  <span className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded-lg bg-[#03163b]/85 backdrop-blur-md text-[10px] uppercase tracking-[0.16em] text-[#e3b83e]">
                     {item.category}
                   </span>
                 </div>
 
                 <div className="p-5 flex-1 flex flex-col justify-between gap-3">
                   <div className="space-y-1.5">
-                    <h2 className="font-serif-editorial text-2xl text-white group-hover:text-[#3b82f6] transition-colors">
+                    <h2 className="font-serif-editorial text-2xl text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
                       {item.title}
                     </h2>
                     {item.caption && (
-                      <p className="text-[13px] leading-[1.6] text-white/70 line-clamp-2 font-light">
+                      <p className="text-[13px] leading-[1.6] text-[var(--text-secondary)] line-clamp-2 font-light">
                         {item.caption}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 pt-1 text-[11.5px] text-[#8c8c94]">
+                  <div className="flex items-center justify-between gap-3 pt-1 text-[11.5px] text-[var(--text-muted)]">
                     <span className="inline-flex items-center gap-1.5 truncate">
-                      <Camera className="w-3.5 h-3.5 text-[#3b82f6] shrink-0" />
+                      <Camera className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
                       <span className="truncate">{item.photographer || 'RUNSA Media'}</span>
                     </span>
                     {item.event_date && (
                       <span className="inline-flex items-center gap-1.5 shrink-0">
-                        <Calendar className="w-3.5 h-3.5 text-[#e3b83e]" />
+                        <Calendar className="w-3.5 h-3.5 text-[var(--gold)]" />
                         <span>{formatDisplayDate(item.event_date)}</span>
                       </span>
                     )}
@@ -232,7 +246,7 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
         </div>
       )}
 
-      <div className="rounded-2xl bg-[#090b12]/80 px-5 py-3.5 text-[12.5px] text-[#8c8c94]">
+      <div className="obsidian-surface px-5 py-3.5 text-[12.5px] text-[var(--text-muted)]">
         Campus photography and event highlights are curated by the RUNSA Media &amp; Publicity Directorate.
       </div>
 
@@ -242,11 +256,11 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
           onClick={(e) => {
             if (e.target === e.currentTarget) setLightboxIndex(null);
           }}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
         >
-          <div className="w-full max-w-[920px] rounded-3xl bg-[#090b12]/95 overflow-hidden shadow-2xl shadow-black/75">
-            <div className="flex items-center justify-between px-6 py-4">
-              <span className="text-[10.5px] uppercase tracking-[0.2em] text-[#e3b83e]">
+          <div className="w-full max-w-[920px] rounded-3xl bg-[var(--surface-card-strong)] border border-[var(--hairline)] overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--hairline)]">
+              <span className="text-[10.5px] uppercase tracking-[0.2em] text-[var(--gold)] font-medium">
                 {activeItem.category}
                 {activeItem.event_date ? ` · ${formatDisplayDate(activeItem.event_date)}` : ''}
               </span>
@@ -257,7 +271,7 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
                     type="button"
                     onClick={() => handleDelete(activeItem.id)}
                     aria-label="Delete photo"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[11px] uppercase tracking-[0.14em] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 text-[11px] uppercase tracking-[0.14em] transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete</span>
@@ -267,14 +281,14 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
                   type="button"
                   onClick={() => setLightboxIndex(null)}
                   aria-label="Close lightbox"
-                  className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-white/80 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="relative bg-[#05070c] aspect-[16/9] w-full flex items-center justify-center overflow-hidden">
+            <div className="relative bg-[#03163b] aspect-[16/9] w-full flex items-center justify-center overflow-hidden">
               {activeItem.image_url && !brokenImages.has(activeItem.id) ? (
                 <img
                   src={activeItem.image_url}
@@ -283,7 +297,7 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
                   className="w-full h-full object-contain"
                 />
               ) : (
-                <ImageIcon className="w-12 h-12 text-white/30" />
+                <ImageIcon className="w-12 h-12 text-[#f8fafc]/35" />
               )}
 
               {filtered.length > 1 && (
@@ -296,7 +310,7 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
                       )
                     }
                     aria-label="Previous photo"
-                    className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#090b12]/80 hover:bg-[#2563eb] text-white flex items-center justify-center transition-colors cursor-pointer"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#03163b]/85 hover:bg-[#0f52ba] text-[#f8fafc] flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="w-5 h-5" />
                   </button>
@@ -308,7 +322,7 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
                       )
                     }
                     aria-label="Next photo"
-                    className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#090b12]/80 hover:bg-[#2563eb] text-white flex items-center justify-center transition-colors cursor-pointer"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#03163b]/85 hover:bg-[#0f52ba] text-[#f8fafc] flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ChevronRight className="w-5 h-5" />
                   </button>
@@ -318,15 +332,15 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
 
             <div className="p-6 space-y-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-serif-editorial text-2xl sm:text-3xl text-white">
+                <h2 className="font-serif-editorial text-2xl sm:text-3xl text-[var(--text-primary)]">
                   {activeItem.title}
                 </h2>
-                <span className="text-[12px] text-[#8c8c94]">
+                <span className="text-[12px] text-[var(--text-muted)]">
                   {activeItem.photographer || 'RUNSA Media'}
                 </span>
               </div>
               {activeItem.caption && (
-                <p className="text-[14px] leading-[1.65] text-white/75 font-light">
+                <p className="text-[14px] leading-[1.65] text-[var(--text-secondary)] font-light">
                   {activeItem.caption}
                 </p>
               )}
@@ -341,29 +355,29 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
           onClick={(e) => {
             if (e.target === e.currentTarget) setUploadOpen(false);
           }}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
         >
-          <div className="w-full max-w-[520px] rounded-3xl bg-[#090b12]/95 p-6 space-y-5 shadow-2xl shadow-black/75">
+          <div className="w-full max-w-[520px] rounded-3xl bg-[var(--surface-card-strong)] border border-[var(--hairline)] p-6 space-y-5 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif-editorial text-2xl text-white">Upload gallery photo</h2>
+              <h2 className="font-serif-editorial text-2xl text-[var(--text-primary)]">Upload gallery photo</h2>
               <button
                 type="button"
                 onClick={() => setUploadOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-white/80 flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] text-[var(--text-secondary)] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {uploadError && (
-              <div className="p-3 rounded-xl bg-rose-950/50 text-rose-300 text-[12.5px]">
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-[12.5px]">
                 {uploadError}
               </div>
             )}
 
             <form onSubmit={handleUploadSubmit} className="space-y-3.5">
               <div className="space-y-1">
-                <label className="text-[10.5px] uppercase tracking-[0.16em] text-white/65">
+                <label className="text-[10.5px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                   Title *
                 </label>
                 <input
@@ -371,19 +385,19 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Cultural Parade Highlights"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-[13px] text-white outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-[10.5px] uppercase tracking-[0.16em] text-white/65">
+                  <label className="text-[10.5px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                     Category
                   </label>
                   <select
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0c0f18] text-[13px] text-white outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-select)] border border-[var(--hairline)] text-[13px] text-[var(--text-primary)] outline-none"
                   >
                     {GALLERY_CATEGORIES.filter((c) => c !== 'All').map((c) => (
                       <option key={c} value={c}>
@@ -394,43 +408,43 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10.5px] uppercase tracking-[0.16em] text-white/65">
+                  <label className="text-[10.5px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                     Date
                   </label>
                   <input
                     type="date"
                     value={eventDate}
                     onChange={(e) => setEventDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-[13px] text-white outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] text-[13px] text-[var(--text-primary)] outline-none"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10.5px] uppercase tracking-[0.16em] text-white/65">
+                <label className="text-[10.5px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                   Photographer / Unit
                 </label>
                 <input
                   value={photographer}
                   onChange={(e) => setPhotographer(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-[13px] text-white outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] text-[13px] text-[var(--text-primary)] outline-none"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[10.5px] uppercase tracking-[0.16em] text-white/65">
+                <label className="text-[10.5px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                   Caption
                 </label>
                 <textarea
                   rows={2}
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-[13px] text-white outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] text-[13px] text-[var(--text-primary)] outline-none"
                 />
               </div>
 
-              <label className="flex items-center gap-2.5 px-3.5 py-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-[12.5px] text-white/85 cursor-pointer">
-                <Upload className="w-4 h-4 text-[#3b82f6]" />
+              <label className="flex items-center gap-2.5 px-3.5 py-3 rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] text-[12.5px] text-[var(--text-secondary)] cursor-pointer">
+                <Upload className="w-4 h-4 text-[var(--accent)]" />
                 <span className="truncate">
                   {imageFile ? imageFile.name : 'Choose image file (PNG, JPG, WEBP)'}
                 </span>
@@ -446,14 +460,14 @@ export function GalleryPage({ isAdmin = false }: { isAdmin?: boolean }) {
                 <button
                   type="button"
                   onClick={() => setUploadOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-white/[0.06] text-[12px] text-white cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] text-[12px] text-[var(--text-primary)] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-[12px] text-white font-medium cursor-pointer disabled:opacity-60"
+                  className="px-5 py-2 rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-[12px] text-white font-medium cursor-pointer disabled:opacity-60"
                 >
                   {submitting ? 'Uploading...' : 'Publish photo'}
                 </button>

@@ -20,44 +20,20 @@ function injectShowcaseStyles() {
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 490px;
-      height: 490px;
-      margin-left: -245px;
-      margin-top: -245px;
+      width: 280px;
+      height: 280px;
       border-radius: 50%;
-      border: 11px solid #ffffff;
-      box-shadow:
-        0 0 32px rgba(255, 255, 255, 0.45),
-        inset 0 0 18px rgba(255, 255, 255, 0.22);
+      border: 5px solid var(--halo-border, #ffffff);
+      box-shadow: var(--halo-glow, 0 0 32px rgba(255, 255, 255, 0.45), inset 0 0 18px rgba(255, 255, 255, 0.22));
       pointer-events: none;
       z-index: 1;
-      transform: translate3d(0, 0, 0) scale(1);
-      opacity: 0.96;
+      transform: translate3d(-50%, -50%, 0);
+      opacity: 0.92;
       transition:
-        transform 1.6s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 1.2s ease,
-        border-width 1.4s ease;
-      will-change: transform, opacity;
-    }
-
-    @media (max-width: 1024px) {
-      .r3d-halo {
-        width: 390px;
-        height: 390px;
-        margin-left: -195px;
-        margin-top: -195px;
-        border-width: 9px;
-      }
-    }
-
-    @media (max-width: 767px) {
-      .r3d-halo {
-        width: 250px;
-        height: 250px;
-        margin-left: -125px;
-        margin-top: -125px;
-        border-width: 7px;
-      }
+        opacity 0.9s ease,
+        border-color 0.55s ease,
+        box-shadow 0.55s ease;
+      will-change: transform, width, height, opacity;
     }
 
     .r3d-canvas-wrap {
@@ -144,7 +120,7 @@ export const DEFAULT_SCENE_POSES = {
     { x: 0, y: 0.72, z: 0, rotX: 0.04, rotY: 0.08, scale: 0.66, ringX: '0px', ringY: '-16vh', ringScale: 1.0, ringOpacity: 0.96 },
     { x: 0.55, y: 1.05, z: -0.2, rotX: 0.06, rotY: -0.58, scale: 0.56, ringX: '75vw', ringY: '-18vh', ringScale: 0.85, ringOpacity: 0.25 },
     { x: 0.15, y: 0.85, z: 0.2, rotX: 0.18, rotY: -0.28, scale: 0.72, ringX: '10vw', ringY: '-42vh', ringScale: 1.05, ringOpacity: 0.9 },
-    { x: 0, y: 1.08, z: 0, rotX: 0.03, rotY: 0.16, scale: 0.52, ringX: '0px', ringY: '-24vh', ringScale: 0.78, ringOpacity: 0.88 }
+    { x: 0, y: 1.12, z: 0, rotX: 0.03, rotY: 0.16, scale: 0.5, ringX: '0px', ringY: '-24vh', ringScale: 0.78, ringOpacity: 0.88 }
   ]
 };
 
@@ -263,17 +239,17 @@ function paintFrontShieldCanvas(canvas) {
   ctx.stroke();
   ctx.restore();
 
-  // 5. Stacked serif title
+  // 5. Stacked serif title (positioned cleanly above the 14-star arc top at cy ≈ 266)
   ctx.save();
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
   ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
   ctx.shadowBlur = 12;
   ctx.shadowOffsetY = 4;
-  ctx.font = '600 84px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText("REDEEMER'S", 512, 235);
   ctx.font = '600 76px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('UNIVERSITY', 512, 316);
+  ctx.fillText("REDEEMER'S", 512, 130);
+  ctx.font = '600 68px "Cormorant Garamond", Georgia, serif';
+  ctx.fillText('UNIVERSITY', 512, 206);
   ctx.restore();
 
   // 6. Four-tier stepped plinth
@@ -373,6 +349,7 @@ function makeCanvasTexture(canvas) {
  * @param {boolean} [options.initialOrbit=false] - Start in interactive 360° drag/zoom mode.
  * @param {boolean} [options.showHalo=true] - Render glowing white halo ring behind the crest.
  * @param {boolean} [options.enableParallax=true] - Subtle desktop mouse tilt when not orbiting.
+ * @param {boolean} [options.enableBob=true] - Gentle vertical floating idle animation.
  * @param {boolean} [options.injectStyles=true] - Auto-inject scoped CSS once.
  * @param {{ desktop: Array<Object>, mobile: Array<Object> }} [options.poses] - Custom pose presets.
  */
@@ -382,9 +359,11 @@ export function mountRunsa3DShowcase(container, options = {}) {
   const {
     initialScene = 0,
     initialLighting = 'studio',
+    initialTheme = 'light',
     initialOrbit = false,
     showHalo = true,
     enableParallax = true,
+    enableBob = true,
     injectStyles = true,
     poses = DEFAULT_SCENE_POSES
   } = options;
@@ -419,6 +398,7 @@ export function mountRunsa3DShowcase(container, options = {}) {
   let currentSceneIdx = initialScene;
   let isOrbitMode = false;
   let lightingMode = initialLighting;
+  let themeMode = initialTheme === 'dark' ? 'dark' : 'light';
   let customPoseActive = false;
 
   let scene, camera, renderer, crestGroup;
@@ -450,12 +430,28 @@ export function mountRunsa3DShowcase(container, options = {}) {
   const currentPose = { ...getScenePose(initialScene) };
   const targetPose = { ...currentPose };
 
+  const syncHaloToCrest = (pose, camZ = 5.6) => {
+    if (!showHalo) return;
+    const { height } = getSize();
+    if (!height) return;
+    const halfFovRad = THREE.MathUtils.degToRad(38 * 0.5);
+    const dist = Math.max(0.5, camZ - (pose.z || 0));
+    const visibleHeight = 2 * dist * Math.tan(halfFovRad);
+    const pxPerUnit = height / visibleHeight;
+
+    const offsetX = (pose.x || 0) * pxPerUnit;
+    const offsetY = -(pose.y || 0) * pxPerUnit;
+    const diameter = Math.max(108, 2.56 * (pose.scale || 1) * pxPerUnit);
+    const borderWidth = Math.max(3.5, Math.min(6.5, diameter * 0.015));
+
+    haloRing.style.width = `${diameter.toFixed(1)}px`;
+    haloRing.style.height = `${diameter.toFixed(1)}px`;
+    haloRing.style.borderWidth = `${borderWidth.toFixed(1)}px`;
+    haloRing.style.transform = `translate3d(calc(-50% + ${offsetX.toFixed(1)}px), calc(-50% + ${offsetY.toFixed(1)}px), 0)`;
+  };
+
   const applyHaloPose = (pose) => {
     if (!showHalo) return;
-    if (pose.ringX !== undefined && pose.ringY !== undefined) {
-      const s = pose.ringScale ?? 1;
-      haloRing.style.transform = `translate3d(${pose.ringX}, ${pose.ringY}, 0) scale(${s})`;
-    }
     if (pose.ringOpacity !== undefined) {
       haloRing.style.opacity = String(pose.ringOpacity);
     }
@@ -463,20 +459,32 @@ export function mountRunsa3DShowcase(container, options = {}) {
 
   const applyFallbackPose = (pose) => {
     fallbackCrest.style.transform = `translate3d(${pose.x * 110}px, ${-pose.y * 80}px, 0) scale(${pose.scale}) rotateY(${pose.rotY}rad)`;
+    syncHaloToCrest(pose, 5.6);
+  };
+
+  const applyLighting = () => {
+    if (!ambientLight || !frontFillLight || !keyRimLight) return;
+    const isLight = themeMode === 'light';
+    ambientLight.color.setHex(isLight ? 0x5fa5ff : 0x0b4197);
+    if (lightingMode === 'full') {
+      ambientLight.intensity = isLight ? 1.2 : 1.15;
+      frontFillLight.intensity = isLight ? 1.55 : 1.45;
+      keyRimLight.intensity = isLight ? 2.15 : 2.1;
+    } else {
+      ambientLight.intensity = isLight ? 0.72 : 0.48;
+      frontFillLight.intensity = isLight ? 0.92 : 0.62;
+      keyRimLight.intensity = isLight ? 2.35 : 2.5;
+    }
   };
 
   const setLighting = (mode = 'studio') => {
     lightingMode = mode === 'full' ? 'full' : 'studio';
-    if (!ambientLight || !frontFillLight || !keyRimLight) return;
-    if (lightingMode === 'full') {
-      ambientLight.intensity = 1.05;
-      frontFillLight.intensity = 1.45;
-      keyRimLight.intensity = 2.0;
-    } else {
-      ambientLight.intensity = 0.38;
-      frontFillLight.intensity = 0.55;
-      keyRimLight.intensity = 2.5;
-    }
+    applyLighting();
+  };
+
+  const setTheme = (mode = 'light') => {
+    themeMode = mode === 'dark' ? 'dark' : 'light';
+    applyLighting();
   };
 
   const setPose = (pose) => {
@@ -801,6 +809,7 @@ export function mountRunsa3DShowcase(container, options = {}) {
 
     scene.add(crestGroup);
     applyHaloPose(currentPose);
+    syncHaloToCrest(currentPose, camera.position.z);
     setLighting(initialLighting);
     if (initialOrbit) setOrbitMode(true);
 
@@ -835,7 +844,7 @@ export function mountRunsa3DShowcase(container, options = {}) {
       rafId = requestAnimationFrame(animate);
 
       const t = time * 0.001;
-      const bobY = Math.sin(t * 0.85) * 0.032;
+      const bobY = enableBob ? Math.sin(t * 0.85) * 0.032 : 0;
       const lerp = 0.055;
 
       currentPose.x += (targetPose.x - currentPose.x) * lerp;
@@ -858,6 +867,7 @@ export function mountRunsa3DShowcase(container, options = {}) {
       crestGroup.position.set(currentPose.x, currentPose.y + bobY, currentPose.z);
       crestGroup.rotation.set(currentPose.rotX, currentPose.rotY, 0);
       crestGroup.scale.setScalar(currentPose.scale);
+      syncHaloToCrest(currentPose, camera.position.z);
 
       renderer.render(scene, camera);
     };
@@ -907,5 +917,5 @@ export function mountRunsa3DShowcase(container, options = {}) {
     if (root.parentNode === container) container.removeChild(root);
   };
 
-  return { setScene, setPose, setOrbitMode, setLighting, resetView, resize: onResize, destroy };
+  return { setScene, setPose, setOrbitMode, setLighting, setTheme, resetView, resize: onResize, destroy };
 }

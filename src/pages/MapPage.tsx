@@ -1,30 +1,21 @@
-import { useEffect, useState } from 'react';
-import { api } from '../api';
-import type { CampusLandmark } from '../types';
 import { CampusMap } from '../components/CampusMap';
 
 export function MapPage() {
-  const [landmarks, setLandmarks] = useState<CampusLandmark[]>([]);
-
-  useEffect(() => {
-    api.getLandmarks().then(setLandmarks).catch(console.error);
-  }, []);
-
   return (
     <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-6 animate-fade-in">
       <div className="space-y-2">
-        <p className="text-[10.5px] uppercase tracking-[0.22em] text-[#e3b83e]">
+        <p className="text-[10.5px] uppercase tracking-[0.22em] text-[var(--gold)]">
           Campus · Ede, Osun State
         </p>
-        <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-white">
+        <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-[var(--text-primary)]">
           Find our campus
         </h1>
-        <p className="text-[15px] text-white/75 font-light">
-          Explore Redeemer’s University, Ede on OpenStreetMap and inspect key campus landmarks.
+        <p className="text-[15px] text-[var(--text-secondary)] font-light">
+          Explore Redeemer’s University, Ede directly on OpenStreetMap with its built-in campus landmarks and pins.
         </p>
       </div>
 
-      <CampusMap landmarks={landmarks} />
+      <CampusMap />
     </div>
   );
 }

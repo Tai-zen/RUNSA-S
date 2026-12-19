@@ -35,7 +35,7 @@ function ensureSampleAssets() {
   <text x="400" y="630" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22">Friday: Cultural Heritage Parade &amp; Gala</text>
   <text x="400" y="675" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22">Sunday: Thanksgiving Service at Chapel</text>
   <text x="400" y="790" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="24" font-weight="bold">Venue: University Main Auditorium &amp; Sports Complex</text>
-  <text x="400" y="840" text-anchor="middle" fill="#F2D16B" font-family="Arial, sans-serif" font-size="22">Running with the Vision • Office of the Social Director</text>
+  <text x="400" y="840" text-anchor="middle" fill="#F2D16B" font-family="Arial, sans-serif" font-size="22">One Body, One Vision • Office of the Social Director</text>
 </svg>`;
 
   const eventBannerSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
@@ -215,12 +215,12 @@ export function seedDatabase() {
       "Redeemer's University Students' Association",
       'RUNSA',
       "Redeemer's University, Ede",
-      'Running with the Vision',
+      'One Body, One Vision',
       '2008',
-      '2025/2026 Academic Session',
+      '2026/2027 Academic Session',
       'Your Voice, Welfare & Campus Community at Redeemer’s University',
       'The official student representative portal for RUNSA. Connect with executives, explore accredited programmes, read official memos, discover campus events, navigate Ede campus, and submit welfare reports.',
-      '2025/2026 Second Semester Academic Calendar & Hostel Shuttle Schedule now available in Memos & Flyers.',
+      '2026/2027 Second Semester Academic Calendar & Hostel Shuttle Schedule now available in Memos & Flyers.',
       "Redeemer's University Students' Association (RUNSA) is the official, NUC compliant umbrella student body representing all undergraduate students of Redeemer's University, Ede, Osun State. Grounded in Christian character, academic excellence, and servant leadership, RUNSA serves as the constructive bridge between students and university management.",
       'Inaugurated on January 8, 2008, RUNSA was established to cultivate responsible student leadership in harmony with the faith based ethos of Redeemer’s University. Following the institution’s relocation to its permanent 812 hectare campus in Ede, Osun State, RUNSA has grown into a vibrant governance, welfare, cultural, and innovation hub supporting nine faculties and thousands of scholars.',
       'To champion student welfare, foster academic and spiritual growth, uphold transparent representation, and organize enriching campus experiences in partnership with university management.',
@@ -243,16 +243,16 @@ export function seedDatabase() {
     `);
 
     const executivesSeed = [
-      // Current 2025/2026 Executives
+      // Current 2026/2027 Executives
       [
         'Oluwadamilare Adeyemi',
         'President',
         'current',
-        '2025/2026',
+        '2026/2027',
         'Faculty of Law',
         'Law',
         '500 Level',
-        'Leading the 2025/2026 RUNSA Executive Council with a focus on digital welfare responsiveness, academic mentorship, and enhanced campus shuttle coordination.',
+        'Leading the 2026/2027 RUNSA Executive Council with a focus on digital welfare responsiveness, academic mentorship, and enhanced campus shuttle coordination.',
         'Servant leadership means listening first, acting transparently, and leaving every hall and faculty better than we met it.',
         'president.runsa@run.edu.ng',
         '',
@@ -262,7 +262,7 @@ export function seedDatabase() {
         'Chidinma Okafor',
         'Vice President',
         'current',
-        '2025/2026',
+        '2026/2027',
         'Faculty of Basic Medical Sciences',
         'Nursing Science',
         '400 Level',
@@ -276,7 +276,7 @@ export function seedDatabase() {
         'Ibrahim Babatunde',
         'General Secretary',
         'current',
-        '2025/2026',
+        '2026/2027',
         'Faculty of Computing & Digital Technologies',
         'Computer Science',
         '400 Level',
@@ -290,7 +290,7 @@ export function seedDatabase() {
         'Temiloluwa Adesina',
         'Financial Secretary',
         'current',
-        '2025/2026',
+        '2026/2027',
         'Faculty of Management Sciences',
         'Accounting',
         '400 Level',
@@ -304,7 +304,7 @@ export function seedDatabase() {
         'Samuel Etim',
         'Welfare Director',
         'current',
-        '2025/2026',
+        '2026/2027',
         'Faculty of Engineering & Technology',
         'Electrical & Electronics Engineering',
         '400 Level',
@@ -318,7 +318,7 @@ export function seedDatabase() {
         'Deborah Ogunleye',
         'Public Relations Officer (PRO)',
         'current',
-        '2025/2026',
+        '2026/2027',
         'Faculty of Social Sciences',
         'Mass Communication',
         '400 Level',
@@ -332,7 +332,7 @@ export function seedDatabase() {
         'Favour Nwosu',
         'Social & Cultural Director',
         'current',
-        '2025/2026',
+        '2026/2027',
         'Faculty of Humanities',
         'Theatre Arts & Film Studies',
         '400 Level',
@@ -346,7 +346,7 @@ export function seedDatabase() {
         'Toluwani Balogun',
         'Sports Director',
         'current',
-        '2025/2026',
+        '2026/2027',
         'Faculty of Natural Sciences',
         'Biochemistry',
         '400 Level',
@@ -714,7 +714,7 @@ export function seedDatabase() {
       'SRC Bulletin',
       'RUNSA/SRC/2026/008',
       'Clerk of the Student Representative Council',
-      'Notice of open gallery plenary sitting at the Student Affairs Auditorium. Faculty senators will review the 2025/2026 mid year budget report and student club grants.',
+      'Notice of open gallery plenary sitting at the Student Affairs Auditorium. Faculty senators will review the 2026/2027 mid year budget report and student club grants.',
       '',
       '',
       'none',

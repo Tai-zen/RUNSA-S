@@ -28,18 +28,18 @@ export function MemoDetailPage() {
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-6">
         <Link
           to="/memos"
-          className="inline-block rounded-xl bg-white/[0.08] hover:bg-white/[0.14] px-4 py-2 text-[12px] uppercase tracking-[0.14em] text-white transition"
+          className="inline-block rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] px-4 py-2 text-[12px] uppercase tracking-[0.14em] text-[var(--text-primary)] transition"
         >
           ← Back to bulletin
         </Link>
-        <div className="rounded-2xl bg-[#090b12]/82 p-8 text-[#8c8c94]">{error}</div>
+        <div className="obsidian-surface p-8 text-[var(--text-muted)]">{error}</div>
       </div>
     );
   }
 
   if (!memo) {
     return (
-      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-20 text-center text-[#8c8c94]">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-20 text-center text-[var(--text-muted)]">
         Loading memo...
       </div>
     );
@@ -49,41 +49,41 @@ export function MemoDetailPage() {
     <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-6 animate-fade-in">
       <Link
         to="/memos"
-        className="inline-block rounded-xl bg-white/[0.08] hover:bg-white/[0.14] px-4 py-2 text-[12px] uppercase tracking-[0.14em] text-white transition"
+        className="inline-block rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] px-4 py-2 text-[12px] uppercase tracking-[0.14em] text-[var(--text-primary)] transition"
       >
         ← Back to bulletin
       </Link>
 
       <div className="space-y-2 max-w-4xl">
-        <p className="text-[10.5px] uppercase tracking-[0.22em] text-[#e3b83e]">
+        <p className="text-[10.5px] uppercase tracking-[0.22em] text-[var(--gold)]">
           {memo.category} · {memo.reference_code || 'RUNSA BULLETIN'}
         </p>
-        <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-white">
+        <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-[var(--text-primary)]">
           {memo.title}
         </h1>
-        <p className="text-[14px] text-[#8c8c94]">
+        <p className="text-[14px] text-[var(--text-muted)]">
           Issued by {memo.issued_by} · {formatDisplayDate(memo.published_date)}
         </p>
       </div>
 
-      <div className="rounded-2xl bg-[#090b12]/84 p-6 sm:p-8 space-y-5 shadow-lg shadow-black/25">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-2">
-          <p className="font-serif-editorial text-xl text-white">
+      <div className="obsidian-surface p-6 sm:p-8 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 pb-2 border-b border-[var(--hairline)]">
+          <p className="font-serif-editorial text-xl text-[var(--text-primary)]">
             Redeemer’s University Students’ Association (RUNSA)
           </p>
-          <span className="rounded-lg bg-[#3b82f6]/12 px-3 py-1 text-[10.5px] uppercase tracking-[0.16em] text-[#3b82f6]">
+          <span className="rounded-lg bg-[var(--accent-soft)] px-3 py-1 text-[10.5px] uppercase tracking-[0.16em] text-[var(--accent)] font-medium">
             {memo.category}
           </span>
         </div>
 
-        <h2 className="font-serif-editorial text-3xl text-white">{memo.title}</h2>
+        <h2 className="font-serif-editorial text-3xl text-[var(--text-primary)]">{memo.title}</h2>
 
-        <p className="text-[15px] leading-[1.7] text-white/80 whitespace-pre-line font-light">
+        <p className="text-[15px] leading-[1.7] text-[var(--text-secondary)] whitespace-pre-line font-light">
           {memo.summary}
         </p>
 
         {memo.file_type === 'image' && memo.file_url && (
-          <div className="rounded-xl bg-black/60 p-3 overflow-hidden">
+          <div className="rounded-xl bg-[var(--surface-elevated)] border border-[var(--hairline)] p-3 overflow-hidden">
             <img src={memo.file_url} alt={memo.title} className="max-h-[540px] mx-auto rounded-lg" />
           </div>
         )}
@@ -92,14 +92,14 @@ export function MemoDetailPage() {
           <iframe
             src={memo.file_url}
             title={memo.title}
-            className="w-full h-[540px] rounded-xl bg-white"
+            className="w-full h-[540px] rounded-xl bg-white border border-[var(--hairline)]"
           />
         )}
 
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <Link
             to="/events"
-            className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[12px] uppercase tracking-[0.14em] font-semibold px-4 py-2.5 transition"
+            className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[12px] uppercase tracking-[0.14em] font-semibold px-4 py-2.5 transition shadow-sm"
           >
             View campus events ↗
           </Link>
@@ -107,7 +107,7 @@ export function MemoDetailPage() {
             <a
               href={memo.file_url}
               download={memo.file_name || true}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#e3b83e]/15 hover:bg-[#e3b83e]/25 text-[#e3b83e] text-[12px] uppercase tracking-[0.14em] font-semibold px-4 py-2.5 transition"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--gold-soft)] hover:opacity-90 text-[var(--gold)] text-[12px] uppercase tracking-[0.14em] font-semibold px-4 py-2.5 transition"
             >
               <Download className="w-4 h-4" />
               Download attachment

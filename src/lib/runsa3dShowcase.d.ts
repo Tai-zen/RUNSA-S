@@ -21,9 +21,11 @@ export interface RunsaScenePoses {
 export interface RunsaShowcaseOptions {
   initialScene?: number;
   initialLighting?: RunsaLightingMode;
+  initialTheme?: 'light' | 'dark';
   initialOrbit?: boolean;
   showHalo?: boolean;
   enableParallax?: boolean;
+  enableBob?: boolean;
   injectStyles?: boolean;
   poses?: RunsaScenePoses;
 }
@@ -33,6 +35,7 @@ export interface RunsaShowcaseController {
   setPose: (pose: RunsaPose) => void;
   setOrbitMode: (enabled: boolean) => void;
   setLighting: (mode?: RunsaLightingMode) => void;
+  setTheme?: (mode?: 'light' | 'dark') => void;
   resetView: () => void;
   resize: () => void;
   destroy: () => void;

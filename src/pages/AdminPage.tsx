@@ -2,22 +2,23 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
   FileUp,
+  Image as ImageIcon,
   Lock,
   LogOut,
   Pin,
   Plus,
   Trash2,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, tryDirectSupabaseUpload } from '../api';
+import { ASSOCIATION_PROFILE } from '../data/associationProfile';
+import { prepareFileForUpload } from '../utils/imageUpload';
 import type {
-  AssociationInfo,
   CampusLandmark,
   Complaint,
   EventItem,
   Executive,
   GalleryItem,
   MemoItem,
-  Programme,
 } from '../types';
 
 export type AdminView =
@@ -25,6 +26,7 @@ export type AdminView =
   | 'upload-memo'
   | 'upload-flyer'
   | 'add-event'
+  | 'gallery'
   | 'complaints'
   | 'directory'
   | 'confirmation';
@@ -35,14 +37,13 @@ interface AdminPageProps {
   activeTab: AdminView;
   onTabChange: (tab: AdminView) => void;
   onAuthChange: (authenticated: boolean, email?: string) => void;
-  onAssociationUpdated: (info: AssociationInfo) => void;
 }
 
 const inputCls =
-  'w-full px-3.5 py-2.5 bg-white/[0.06] focus:bg-white/[0.09] rounded-xl text-[13px] text-white placeholder-white/35 outline-none transition-colors';
+  'w-full px-3.5 py-2.5 bg-[var(--surface-subtle)] focus:bg-[var(--surface-card-strong)] border border-[var(--hairline)] rounded-xl text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors';
 const selectCls =
-  'w-full px-3.5 py-2.5 bg-[#0c0f18] focus:bg-[#111522] rounded-xl text-[13px] text-white outline-none transition-colors';
-const labelCls = 'block text-[10px] uppercase tracking-[0.18em] text-white/65';
+  'w-full px-3.5 py-2.5 bg-[var(--surface-select)] border border-[var(--hairline)] rounded-xl text-[13px] text-[var(--text-primary)] outline-none transition-colors';
+const labelCls = 'block text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)]';
 
 function formatDisplayDate(dateStr: string): string {
   const dt = new Date(`${dateStr}T00:00:00`);
@@ -56,18 +57,17 @@ export function AdminPage({
   activeTab,
   onTabChange,
   onAuthChange,
-  onAssociationUpdated,
 }: AdminPageProps) {
   // Login state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
+  const [needsSetup, setNeedsSetup] = useState(false);
 
   // Live data
-  const [assoc, setAssoc] = useState<AssociationInfo | null>(null);
+  const assoc = ASSOCIATION_PROFILE;
   const [executives, setExecutives] = useState<Executive[]>([]);
-  const [programmes, setProgrammes] = useState<Programme[]>([]);
   const [memos, setMemos] = useState<MemoItem[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -110,7 +110,7 @@ export function AdminPage({
     full_name: '',
     position: '',
     tenure_type: 'current' as 'current' | 'past',
-    session_year: '2025/2026',
+    session_year: '2026/2027',
     faculty: 'Faculty of Computing & Digital Technologies',
     department: '',
     level: '400 Level',
@@ -118,15 +118,6 @@ export function AdminPage({
     email: '',
   });
   const [execPhoto, setExecPhoto] = useState<File | null>(null);
-
-  const [progForm, setProgForm] = useState({
-    name: '',
-    faculty: 'Faculty of Computing & Digital Technologies',
-    degree_type: 'Undergraduate',
-    duration: '4 Years',
-    utme_requirements: '',
-    description: '',
-  });
 
   const [landmarkForm, setLandmarkForm] = useState({
     name: '',
@@ -142,24 +133,39 @@ export function AdminPage({
     category: 'Campus Life',
     caption: '',
     photographer: 'RUNSA Media',
+    event_date: new Date().toISOString().slice(0, 10),
+    is_featured: false,
   });
   const [galleryImage, setGalleryImage] = useState<File | null>(null);
+  const [galleryPreview, setGalleryPreview] = useState<string>('');
+  const [galleryError, setGalleryError] = useState('');
+  const [uploadingGallery, setUploadingGallery] = useState(false);
+  const [brokenGalleryIds, setBrokenGalleryIds] = useState<Set<number>>(() => new Set());
+  const [memoError, setMemoError] = useState('');
+  const [eventError, setEventError] = useState('');
+  const [directoryError, setDirectoryError] = useState('');
+
+  useEffect(() => {
+    if (!galleryImage) {
+      setGalleryPreview('');
+      return;
+    }
+    const url = URL.createObjectURL(galleryImage);
+    setGalleryPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [galleryImage]);
 
   const loadAll = async () => {
     try {
-      const [a, ex, pr, me, ev, cp, lm, gl] = await Promise.all([
-        api.getAssociation(),
+      const [ex, me, ev, cp, lm, gl] = await Promise.all([
         api.getExecutives(),
-        api.getProgrammes(),
         api.getMemos(),
         api.getEvents(),
         api.getComplaints(),
         api.getLandmarks(),
         api.getGallery(),
       ]);
-      setAssoc(a);
       setExecutives(ex);
-      setProgrammes(pr);
       setMemos(me);
       setEvents(ev);
       setComplaints(cp);
@@ -179,6 +185,13 @@ export function AdminPage({
   useEffect(() => {
     if (isAdmin) {
       loadAll();
+    } else {
+      api
+        .me()
+        .then((res) => {
+          setNeedsSetup(Boolean(res.needsSetup));
+        })
+        .catch(() => {});
     }
   }, [isAdmin]);
 
@@ -187,7 +200,10 @@ export function AdminPage({
     setLoginError('');
     setLoggingIn(true);
     try {
-      const res = await api.login(loginEmail, loginPassword);
+      const res = needsSetup
+        ? await api.setupAdmin(loginEmail, loginPassword)
+        : await api.login(loginEmail, loginPassword);
+      setNeedsSetup(false);
       onAuthChange(true, res.email);
     } catch (err) {
       setLoginError(err instanceof Error ? err.message : 'Login failed');
@@ -205,21 +221,25 @@ export function AdminPage({
     return (
       <div className="relative z-30 max-w-md mx-auto px-6 pt-32 pb-16 animate-page-enter">
         <div className="obsidian-surface rounded-2xl p-8 space-y-6">
-          <div className="w-11 h-11 rounded-xl bg-[#e3b83e]/12 text-[#e3b83e] flex items-center justify-center">
+          <div className="w-11 h-11 rounded-xl bg-[var(--gold-soft)] text-[var(--gold)] flex items-center justify-center">
             <Lock className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-[#3b82f6]">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[var(--accent)]">
               RUNSA Secretariat
             </p>
-            <h1 className="font-serif-editorial text-4xl text-white mt-1">Admin workspace</h1>
-            <p className="text-[13.5px] text-[#8c8c94] font-light mt-2 leading-relaxed">
-              Sign in to upload memos &amp; flyers, publish events, manage directory records, and review complaints.
+            <h1 className="font-serif-editorial text-4xl text-[var(--text-primary)] mt-1">
+              {needsSetup ? 'Set up admin access' : 'Admin workspace'}
+            </h1>
+            <p className="text-[13.5px] text-[var(--text-muted)] font-light mt-2 leading-relaxed">
+              {needsSetup
+                ? 'Create the initial local admin account (minimum 8 characters) to unlock the workspace before connecting your Supabase credentials.'
+                : 'Sign in with your administrator email and password to upload memos & flyers, publish events, manage directory records, and review complaints.'}
             </p>
           </div>
 
           {loginError && (
-            <div className="p-3.5 rounded-xl bg-rose-950/45 text-rose-300 text-[13px]">
+            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-[13px]">
               {loginError}
             </div>
           )}
@@ -242,9 +262,10 @@ export function AdminPage({
               <input
                 type="password"
                 required
+                minLength={needsSetup ? 8 : undefined}
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="Enter admin password"
+                placeholder={needsSetup ? 'Choose a password (8+ characters)' : 'Enter admin password'}
                 className={inputCls}
               />
             </div>
@@ -252,33 +273,17 @@ export function AdminPage({
             <button
               type="submit"
               disabled={loggingIn}
-              className="w-full py-3 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.2em] transition-colors cursor-pointer"
+              className="w-full py-3 rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[11px] uppercase tracking-[0.2em] transition-colors cursor-pointer shadow-sm"
             >
-              {loggingIn ? 'Signing in...' : 'Open admin workspace →'}
+              {loggingIn
+                ? needsSetup
+                  ? 'Creating admin account...'
+                  : 'Signing in...'
+                : needsSetup
+                  ? 'Create admin password →'
+                  : 'Open admin workspace →'}
             </button>
           </form>
-
-          <div className="p-4 rounded-xl bg-white/[0.04] text-[12px] text-[#8c8c94] space-y-1.5">
-            <div className="text-[10px] uppercase tracking-[0.2em] text-[#e3b83e]">
-              Secretariat Demo Credentials
-            </div>
-            <div>
-              Email: <code className="font-mono text-white">admin@runsa.run.edu.ng</code>
-            </div>
-            <div>
-              Password: <code className="font-mono text-white">RUNSAAdmin2026</code>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setLoginEmail('admin@runsa.run.edu.ng');
-                setLoginPassword('RUNSAAdmin2026');
-              }}
-              className="text-[#3b82f6] hover:text-white text-[11px] uppercase tracking-[0.16em] cursor-pointer pt-1"
-            >
-              Fill credentials →
-            </button>
-          </div>
         </div>
       </div>
     );
@@ -291,19 +296,41 @@ export function AdminPage({
 
   const handlePublishMemo = async (e: FormEvent) => {
     e.preventDefault();
+    setMemoError('');
     setPublishingMemo(true);
     try {
-      const fd = new FormData();
-      fd.append('title', memoTitle);
-      fd.append('category', memoCategory);
-      fd.append('reference_code', memoRef);
-      fd.append('issued_by', memoIssuer);
-      fd.append('summary', memoSummary);
-      fd.append('published_date', memoDate);
-      fd.append('is_pinned', memoPinned ? '1' : '0');
-      if (memoFile) fd.append('file', memoFile);
+      let directUrl: string | null = null;
+      let preparedFile: File | null = null;
+      if (memoFile) {
+        preparedFile = await prepareFileForUpload(memoFile);
+        directUrl = await tryDirectSupabaseUpload(preparedFile, 'memos');
+      }
 
-      await api.createMemo(fd);
+      if (directUrl && preparedFile) {
+        await api.createMemo({
+          title: memoTitle,
+          category: memoCategory,
+          reference_code: memoRef,
+          issued_by: memoIssuer,
+          summary: memoSummary,
+          published_date: memoDate,
+          is_pinned: memoPinned ? '1' : '0',
+          file_url: directUrl,
+          file_name: preparedFile.name,
+        });
+      } else {
+        const fd = new FormData();
+        fd.append('title', memoTitle);
+        fd.append('category', memoCategory);
+        fd.append('reference_code', memoRef);
+        fd.append('issued_by', memoIssuer);
+        fd.append('summary', memoSummary);
+        fd.append('published_date', memoDate);
+        fd.append('is_pinned', memoPinned ? '1' : '0');
+        if (preparedFile) fd.append('file', preparedFile);
+        await api.createMemo(fd);
+      }
+
       setMemoTitle('');
       setMemoRef('');
       setMemoSummary('');
@@ -315,6 +342,8 @@ export function AdminPage({
         detail: 'Students can now read and download this notice from the Campus Bulletin.',
       });
       onTabChange('confirmation');
+    } catch (err) {
+      setMemoError(err instanceof Error ? err.message : 'Failed to publish notice.');
     } finally {
       setPublishingMemo(false);
     }
@@ -322,19 +351,40 @@ export function AdminPage({
 
   const handlePublishEvent = async (e: FormEvent) => {
     e.preventDefault();
+    setEventError('');
     setPublishingEvent(true);
     try {
-      const fd = new FormData();
-      fd.append('title', eventTitle);
-      fd.append('category', eventCategory);
-      fd.append('event_date', eventDate);
-      fd.append('start_time', eventTime);
-      fd.append('venue', eventVenue);
-      fd.append('organizer', eventOrganizer);
-      fd.append('description', eventDescription);
-      if (eventBanner) fd.append('banner', eventBanner);
+      let directUrl: string | null = null;
+      let preparedBanner: File | null = null;
+      if (eventBanner) {
+        preparedBanner = await prepareFileForUpload(eventBanner);
+        directUrl = await tryDirectSupabaseUpload(preparedBanner, 'events');
+      }
 
-      await api.createEvent(fd);
+      if (directUrl) {
+        await api.createEvent({
+          title: eventTitle,
+          category: eventCategory,
+          event_date: eventDate,
+          start_time: eventTime,
+          venue: eventVenue,
+          organizer: eventOrganizer,
+          description: eventDescription,
+          banner_url: directUrl,
+        });
+      } else {
+        const fd = new FormData();
+        fd.append('title', eventTitle);
+        fd.append('category', eventCategory);
+        fd.append('event_date', eventDate);
+        fd.append('start_time', eventTime);
+        fd.append('venue', eventVenue);
+        fd.append('organizer', eventOrganizer);
+        fd.append('description', eventDescription);
+        if (preparedBanner) fd.append('banner', preparedBanner);
+        await api.createEvent(fd);
+      }
+
       setEventTitle('');
       setEventDescription('');
       setEventBanner(null);
@@ -344,54 +394,137 @@ export function AdminPage({
         detail: 'Your event is now live on the student Events calendar.',
       });
       onTabChange('confirmation');
+    } catch (err) {
+      setEventError(err instanceof Error ? err.message : 'Failed to publish event.');
     } finally {
       setPublishingEvent(false);
     }
   };
 
   const handleSaveDirectory = async () => {
-    if (assoc) {
-      const updated = await api.updateAssociation(assoc);
-      setAssoc(updated);
-      onAssociationUpdated(updated);
-    }
-    if (execForm.full_name.trim() && execForm.position.trim()) {
-      const fd = new FormData();
-      Object.entries(execForm).forEach(([k, v]) => fd.append(k, v));
-      if (execPhoto) fd.append('photo', execPhoto);
-      await api.createExecutive(fd);
-      setExecForm({ ...execForm, full_name: '', position: '', department: '', bio: '', email: '' });
-      setExecPhoto(null);
-    }
-    if (progForm.name.trim() && progForm.faculty.trim()) {
-      await api.createProgramme(progForm);
-      setProgForm({ ...progForm, name: '', utme_requirements: '', description: '' });
-    }
-    if (landmarkForm.name.trim() && landmarkForm.description.trim()) {
-      await api.createLandmark({
-        ...landmarkForm,
-        latitude: Number(landmarkForm.latitude),
-        longitude: Number(landmarkForm.longitude),
+    setDirectoryError('');
+    try {
+      if (execForm.full_name.trim() && execForm.position.trim()) {
+        let directUrl: string | null = null;
+        let preparedPhoto: File | null = null;
+        if (execPhoto) {
+          preparedPhoto = await prepareFileForUpload(execPhoto);
+          directUrl = await tryDirectSupabaseUpload(preparedPhoto, 'executives');
+        }
+
+        if (directUrl) {
+          await api.createExecutive({ ...execForm, photo_url: directUrl });
+        } else {
+          const fd = new FormData();
+          Object.entries(execForm).forEach(([k, v]) => fd.append(k, v));
+          if (preparedPhoto) fd.append('photo', preparedPhoto);
+          await api.createExecutive(fd);
+        }
+        setExecForm({ ...execForm, full_name: '', position: '', department: '', bio: '', email: '' });
+        setExecPhoto(null);
+      }
+      if (landmarkForm.name.trim() && landmarkForm.description.trim()) {
+        await api.createLandmark({
+          ...landmarkForm,
+          latitude: Number(landmarkForm.latitude),
+          longitude: Number(landmarkForm.longitude),
+        });
+        setLandmarkForm({ ...landmarkForm, name: '', description: '' });
+      }
+      if (galleryForm.title.trim() && galleryImage) {
+        const preparedImg = await prepareFileForUpload(galleryImage);
+        const directUrl = await tryDirectSupabaseUpload(preparedImg, 'gallery');
+        if (directUrl) {
+          await api.createGalleryItem({
+            title: galleryForm.title.trim(),
+            category: galleryForm.category,
+            caption: galleryForm.caption.trim(),
+            photographer: galleryForm.photographer.trim() || 'RUNSA Media',
+            event_date: galleryForm.event_date,
+            is_featured: galleryForm.is_featured ? '1' : '0',
+            image_url: directUrl,
+          });
+        } else {
+          const fd = new FormData();
+          fd.append('title', galleryForm.title.trim());
+          fd.append('category', galleryForm.category);
+          fd.append('caption', galleryForm.caption.trim());
+          fd.append('photographer', galleryForm.photographer.trim() || 'RUNSA Media');
+          fd.append('event_date', galleryForm.event_date);
+          fd.append('is_featured', galleryForm.is_featured ? '1' : '0');
+          fd.append('image', preparedImg);
+          await api.createGalleryItem(fd);
+        }
+        setGalleryForm({ ...galleryForm, title: '', caption: '' });
+        setGalleryImage(null);
+      }
+      await loadAll();
+      setConfirmMessage({
+        title: 'Directory updates saved',
+        detail: 'Executive records, gallery, and campus map pins have been updated.',
       });
-      setLandmarkForm({ ...landmarkForm, name: '', description: '' });
+      onTabChange('confirmation');
+    } catch (err) {
+      setDirectoryError(err instanceof Error ? err.message : 'Failed to save directory updates.');
     }
-    if (galleryForm.title.trim() && galleryImage) {
-      const fd = new FormData();
-      fd.append('title', galleryForm.title);
-      fd.append('category', galleryForm.category);
-      fd.append('caption', galleryForm.caption);
-      fd.append('photographer', galleryForm.photographer);
-      fd.append('image', galleryImage);
-      await api.createGalleryItem(fd);
-      setGalleryForm({ ...galleryForm, title: '', caption: '' });
+  };
+
+  const handlePublishGallery = async (e?: FormEvent) => {
+    if (e) e.preventDefault();
+    if (!galleryForm.title.trim() || !galleryImage) {
+      setGalleryError('Please provide both a photo title and an image file.');
+      return;
+    }
+    setGalleryError('');
+    setUploadingGallery(true);
+    try {
+      const preparedImg = await prepareFileForUpload(galleryImage);
+      const directUrl = await tryDirectSupabaseUpload(preparedImg, 'gallery');
+
+      if (directUrl) {
+        await api.createGalleryItem({
+          title: galleryForm.title.trim(),
+          category: galleryForm.category,
+          caption: galleryForm.caption.trim(),
+          photographer: galleryForm.photographer.trim() || 'RUNSA Media',
+          event_date: galleryForm.event_date,
+          is_featured: galleryForm.is_featured ? '1' : '0',
+          image_url: directUrl,
+        });
+      } else {
+        const fd = new FormData();
+        fd.append('title', galleryForm.title.trim());
+        fd.append('category', galleryForm.category);
+        fd.append('caption', galleryForm.caption.trim());
+        fd.append('photographer', galleryForm.photographer.trim() || 'RUNSA Media');
+        fd.append('event_date', galleryForm.event_date);
+        fd.append('is_featured', galleryForm.is_featured ? '1' : '0');
+        fd.append('image', preparedImg);
+        await api.createGalleryItem(fd);
+      }
+
+      setGalleryForm({
+        title: '',
+        category: galleryForm.category,
+        caption: '',
+        photographer: 'RUNSA Media',
+        event_date: new Date().toISOString().slice(0, 10),
+        is_featured: false,
+      });
       setGalleryImage(null);
+      await loadAll();
+      if (e) {
+        setConfirmMessage({
+          title: 'Photo added to gallery',
+          detail: 'Your uploaded image is now live in the RUNSA Campus Gallery.',
+        });
+        onTabChange('confirmation');
+      }
+    } catch (err) {
+      setGalleryError(err instanceof Error ? err.message : 'Failed to upload image.');
+    } finally {
+      setUploadingGallery(false);
     }
-    await loadAll();
-    setConfirmMessage({
-      title: 'Directory updates saved',
-      detail: 'Association profile, executive records, programmes, gallery, and map pins have been updated.',
-    });
-    onTabChange('confirmation');
   };
 
   const handleUpdateComplaint = async (id: number) => {
@@ -432,70 +565,85 @@ export function AdminPage({
         <>
           <div className="obsidian-surface rounded-2xl p-7 sm:p-9 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <span className="text-[10px] uppercase tracking-[0.24em] text-[#e3b83e]">
+              <span className="text-[10px] uppercase tracking-[0.24em] text-[var(--gold)]">
                 Admin · RUNSA Workspace
               </span>
-              <div className="flex items-center gap-4 text-[12px] text-[#8c8c94]">
+              <div className="flex items-center gap-4 text-[12px] text-[var(--text-muted)]">
                 <span>{adminEmail || 'admin@runsa.run.edu.ng'}</span>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white text-[10px] uppercase tracking-[0.18em] cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] text-[var(--text-primary)] text-[10px] uppercase tracking-[0.18em] cursor-pointer transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" /> Sign out
                 </button>
               </div>
             </div>
-            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
+            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-[var(--text-primary)]">
               Manage student content
             </h1>
-            <p className="text-[15px] text-[#8c8c94] font-light">
+            <p className="text-[15px] text-[var(--text-muted)] font-light">
               Publish campus updates and events, manage directory records, and review student complaints.
             </p>
           </div>
 
-          {/* 3 Content Modules */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* 4 Content Modules */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             <div className="obsidian-surface rounded-2xl p-6 flex flex-col items-start gap-4 card-lift">
-              <span className="text-[10px] uppercase tracking-[0.22em] text-[#3b82f6]">Module 01</span>
-              <h2 className="font-serif-editorial text-3xl text-white">Memos &amp; flyers</h2>
-              <p className="text-[13.5px] text-[#8c8c94] font-light flex-1">
+              <span className="text-[10px] uppercase tracking-[0.22em] text-[var(--accent)]">Module 01</span>
+              <h2 className="font-serif-editorial text-3xl text-[var(--text-primary)]">Memos &amp; flyers</h2>
+              <p className="text-[13.5px] text-[var(--text-muted)] font-light flex-1">
                 Upload a PDF memo or image flyer for the student bulletin ({memos.length} published).
               </p>
               <button
                 type="button"
                 onClick={() => switchToMemoOrFlyer('memo')}
-                className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer"
+                className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer shadow-sm"
               >
                 Upload memo or flyer ↗
               </button>
             </div>
 
             <div className="obsidian-surface rounded-2xl p-6 flex flex-col items-start gap-4 card-lift">
-              <span className="text-[10px] uppercase tracking-[0.22em] text-[#3b82f6]">Module 02</span>
-              <h2 className="font-serif-editorial text-3xl text-white">Events</h2>
-              <p className="text-[13.5px] text-[#8c8c94] font-light flex-1">
+              <span className="text-[10px] uppercase tracking-[0.22em] text-[var(--accent)]">Module 02</span>
+              <h2 className="font-serif-editorial text-3xl text-[var(--text-primary)]">Events</h2>
+              <p className="text-[13.5px] text-[var(--text-muted)] font-light flex-1">
                 Add an event with its date, time, banner, and venue ({events.length} active).
               </p>
               <button
                 type="button"
                 onClick={() => onTabChange('add-event')}
-                className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer"
+                className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer shadow-sm"
               >
                 Add event ↗
               </button>
             </div>
 
             <div className="obsidian-surface rounded-2xl p-6 flex flex-col items-start gap-4 card-lift">
-              <span className="text-[10px] uppercase tracking-[0.22em] text-[#e3b83e]">Module 03</span>
-              <h2 className="font-serif-editorial text-3xl text-white">Complaints</h2>
-              <p className="text-[13.5px] text-[#8c8c94] font-light flex-1">
+              <span className="text-[10px] uppercase tracking-[0.22em] text-[var(--gold)]">Module 03</span>
+              <h2 className="font-serif-editorial text-3xl text-[var(--text-primary)]">Gallery</h2>
+              <p className="text-[13.5px] text-[var(--text-muted)] font-light flex-1">
+                Upload campus photos, event highlights, and featured album shots ({galleryItems.length} live).
+              </p>
+              <button
+                type="button"
+                onClick={() => onTabChange('gallery')}
+                className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer shadow-sm"
+              >
+                Upload gallery photo ↗
+              </button>
+            </div>
+
+            <div className="obsidian-surface rounded-2xl p-6 flex flex-col items-start gap-4 card-lift">
+              <span className="text-[10px] uppercase tracking-[0.22em] text-[var(--gold)]">Module 04</span>
+              <h2 className="font-serif-editorial text-3xl text-[var(--text-primary)]">Complaints</h2>
+              <p className="text-[13.5px] text-[var(--text-muted)] font-light flex-1">
                 Review the incoming student complaint queue ({complaints.filter((c) => c.status === 'Pending').length} pending).
               </p>
               <button
                 type="button"
                 onClick={() => onTabChange('complaints')}
-                className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer"
+                className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer shadow-sm"
               >
                 Open complaint queue ↗
               </button>
@@ -505,17 +653,17 @@ export function AdminPage({
           {/* Directory Management Banner */}
           <div className="obsidian-surface rounded-2xl px-6 py-5 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <h3 className="font-serif-editorial text-2xl text-white">
-                Association, executives, programmes &amp; campus map
+              <h3 className="font-serif-editorial text-2xl text-[var(--text-primary)]">
+                Association, executives, gallery &amp; campus map
               </h3>
-              <p className="text-[13px] text-[#8c8c94] font-light">
-                Manage {executives.length} executive records, {programmes.length} programmes, association details, and {landmarks.length} map pins.
+              <p className="text-[13px] text-[var(--text-muted)] font-light">
+                Manage {executives.length} executive records, {galleryItems.length} gallery photos, and {landmarks.length} map pins.
               </p>
             </div>
             <button
               type="button"
               onClick={() => onTabChange('directory')}
-              className="rounded-xl bg-white/[0.06] hover:bg-[#3b82f6]/20 text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer"
+              className="rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--accent-soft)] border border-[var(--hairline)] text-[var(--text-primary)] text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer"
             >
               Manage directory ↗
             </button>
@@ -523,18 +671,18 @@ export function AdminPage({
 
           {/* Recent Activity */}
           <div className="obsidian-surface rounded-2xl p-6 space-y-4">
-            <h2 className="font-serif-editorial text-3xl text-white">Recent activity</h2>
+            <h2 className="font-serif-editorial text-3xl text-[var(--text-primary)]">Recent activity</h2>
             <div className="space-y-2">
               {recentActivity.map((item) => (
                 <div
                   key={item.id}
-                  className="px-4 py-3 rounded-xl bg-white/[0.03] flex items-center justify-between gap-4"
+                  className="px-4 py-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] flex items-center justify-between gap-4"
                 >
-                  <span className="text-[14px] text-white flex-1 truncate">{item.title}</span>
-                  <span className="text-[12px] text-[#8c8c94] w-24 shrink-0">{item.type}</span>
+                  <span className="text-[14px] text-[var(--text-primary)] flex-1 truncate">{item.title}</span>
+                  <span className="text-[12px] text-[var(--text-muted)] w-24 shrink-0">{item.type}</span>
                   <span
-                    className={`text-[10px] uppercase tracking-[0.18em] shrink-0 ${
-                      item.isGold ? 'text-[#e3b83e]' : 'text-[#3b82f6]'
+                    className={`text-[10px] uppercase tracking-[0.18em] shrink-0 font-medium ${
+                      item.isGold ? 'text-[var(--gold)]' : 'text-[var(--accent)]'
                     }`}
                   >
                     {item.badge}
@@ -550,13 +698,13 @@ export function AdminPage({
       {(activeTab === 'upload-memo' || activeTab === 'upload-flyer') && (
         <>
           <div className="space-y-3 pb-4">
-            <p className="text-[10px] uppercase tracking-[0.24em] text-[#3b82f6]">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[var(--accent)]">
               Admin · Campus Bulletin
             </p>
-            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
+            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-[var(--text-primary)]">
               {activeTab === 'upload-flyer' ? 'Upload a flyer' : 'Upload a memo or flyer'}
             </h1>
-            <p className="text-[15px] text-[#8c8c94] font-light">
+            <p className="text-[15px] text-[var(--text-muted)] font-light">
               {activeTab === 'upload-flyer'
                 ? 'Publish an image flyer directly to the student bulletin.'
                 : 'Add a PDF memo or image flyer to the student bulletin.'}
@@ -569,8 +717,8 @@ export function AdminPage({
               onClick={() => switchToMemoOrFlyer('memo')}
               className={`px-4 py-2 rounded-xl text-[11px] uppercase tracking-[0.18em] cursor-pointer transition-colors ${
                 activeTab === 'upload-memo'
-                  ? 'bg-[#2563eb] text-white'
-                  : 'bg-white/[0.06] text-[#8c8c94] hover:bg-white/[0.1] hover:text-white'
+                  ? 'bg-[var(--accent-deep)] text-white shadow-sm'
+                  : 'bg-[var(--surface-subtle)] border border-[var(--hairline)] text-[var(--text-muted)] hover:bg-[var(--surface-subtle-hover)] hover:text-[var(--text-primary)]'
               }`}
             >
               Memo
@@ -580,8 +728,8 @@ export function AdminPage({
               onClick={() => switchToMemoOrFlyer('flyer')}
               className={`px-4 py-2 rounded-xl text-[11px] uppercase tracking-[0.18em] cursor-pointer transition-colors ${
                 activeTab === 'upload-flyer'
-                  ? 'bg-[#2563eb] text-white'
-                  : 'bg-white/[0.06] text-[#8c8c94] hover:bg-white/[0.1] hover:text-white'
+                  ? 'bg-[var(--accent-deep)] text-white shadow-sm'
+                  : 'bg-[var(--surface-subtle)] border border-[var(--hairline)] text-[var(--text-muted)] hover:bg-[var(--surface-subtle-hover)] hover:text-[var(--text-primary)]'
               }`}
             >
               Flyer
@@ -593,6 +741,11 @@ export function AdminPage({
               onSubmit={handlePublishMemo}
               className="lg:col-span-8 obsidian-surface rounded-2xl p-6 sm:p-8 space-y-5"
             >
+              {memoError && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-[13px]">
+                  {memoError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className={labelCls}>Title *</label>
@@ -666,19 +819,19 @@ export function AdminPage({
                 />
               </div>
 
-              <label className="bg-white/[0.05] hover:bg-white/[0.08] rounded-xl p-5 flex items-center justify-between gap-4 cursor-pointer transition-colors">
+              <label className="bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] rounded-xl p-5 flex items-center justify-between gap-4 cursor-pointer transition-colors">
                 <div className="flex items-center gap-3">
-                  <FileUp className="w-5 h-5 text-[#3b82f6]" />
+                  <FileUp className="w-5 h-5 text-[var(--accent)]" />
                   <div>
-                    <div className="text-[14px] text-white">
+                    <div className="text-[14px] text-[var(--text-primary)]">
                       {memoFile ? `✓ ${memoFile.name}` : 'Select PDF memo or image flyer'}
                     </div>
-                    <div className="text-[12px] text-[#8c8c94] font-light">
+                    <div className="text-[12px] text-[var(--text-muted)] font-light">
                       Supports PDF, PNG, JPG, WEBP, SVG (max 10MB)
                     </div>
                   </div>
                 </div>
-                <span className="rounded-lg bg-[#e3b83e]/12 px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#e3b83e]">
+                <span className="rounded-lg bg-[var(--gold-soft)] px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[var(--gold)] font-medium">
                   {memoFile ? 'Attached' : 'Browse'}
                 </span>
                 <input
@@ -690,12 +843,12 @@ export function AdminPage({
               </label>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <label className="inline-flex items-center gap-2 text-[12px] text-[#8c8c94] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-[12px] text-[var(--text-muted)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={memoPinned}
                     onChange={(e) => setMemoPinned(e.target.checked)}
-                    className="accent-[#3b82f6]"
+                    className="accent-[var(--accent)]"
                   />
                   Pin to top of bulletin
                 </label>
@@ -703,7 +856,7 @@ export function AdminPage({
                 <button
                   type="submit"
                   disabled={publishingMemo}
-                  className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer"
+                  className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer shadow-sm"
                 >
                   {publishingMemo ? 'Publishing...' : 'Publish to bulletin →'}
                 </button>
@@ -711,11 +864,11 @@ export function AdminPage({
             </form>
 
             <div className="lg:col-span-4 obsidian-surface rounded-2xl p-6 space-y-3">
-              <h2 className="font-serif-editorial text-2xl text-white">Upload checklist</h2>
-              <p className="text-[13px] text-[#8c8c94] font-light leading-relaxed">
+              <h2 className="font-serif-editorial text-2xl text-[var(--text-primary)]">Upload checklist</h2>
+              <p className="text-[13px] text-[var(--text-muted)] font-light leading-relaxed">
                 Use a PDF for a memo, or a PNG or JPG for a flyer. Write a short description that tells students what the notice is about.
               </p>
-              <p className="text-[13px] text-[#8c8c94] font-light leading-relaxed">
+              <p className="text-[13px] text-[var(--text-muted)] font-light leading-relaxed">
                 Published items appear immediately on the Home hub and in the Memos &amp; Flyers bulletin page.
               </p>
             </div>
@@ -723,18 +876,18 @@ export function AdminPage({
 
           {/* Existing Memos Management */}
           <div className="obsidian-surface rounded-2xl p-6 space-y-3">
-            <div className="font-serif-editorial text-2xl text-white pb-1">
+            <div className="font-serif-editorial text-2xl text-[var(--text-primary)] pb-1">
               Published Bulletin Items ({memos.length})
             </div>
             <div className="space-y-2">
               {memos.map((m) => (
                 <div
                   key={m.id}
-                  className="px-4 py-3 rounded-xl bg-white/[0.03] flex items-center justify-between gap-4"
+                  className="px-4 py-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] flex items-center justify-between gap-4"
                 >
                   <div>
-                    <div className="text-[14px] text-white">{m.title}</div>
-                    <div className="text-[12px] text-[#8c8c94] font-light">
+                    <div className="text-[14px] text-[var(--text-primary)]">{m.title}</div>
+                    <div className="text-[12px] text-[var(--text-muted)] font-light">
                       {m.category} · {formatDisplayDate(m.published_date)} {m.file_name ? `· ${m.file_name}` : ''}
                     </div>
                   </div>
@@ -744,8 +897,8 @@ export function AdminPage({
                       onClick={() => api.updateMemo(m.id, { is_pinned: m.is_pinned ? 0 : 1 }).then(loadAll)}
                       className={`p-2 rounded-lg cursor-pointer transition-colors ${
                         m.is_pinned
-                          ? 'bg-[#e3b83e]/15 text-[#e3b83e]'
-                          : 'bg-white/[0.05] text-[#8c8c94] hover:bg-white/[0.1] hover:text-white'
+                          ? 'bg-[var(--gold-soft)] text-[var(--gold)]'
+                          : 'bg-[var(--surface-subtle)] text-[var(--text-muted)] hover:bg-[var(--surface-subtle-hover)] hover:text-[var(--text-primary)]'
                       }`}
                       title="Toggle pin"
                     >
@@ -754,7 +907,7 @@ export function AdminPage({
                     <button
                       type="button"
                       onClick={() => api.deleteMemo(m.id).then(loadAll)}
-                      className="p-2 rounded-lg bg-white/[0.05] text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
+                      className="p-2 rounded-lg bg-[var(--surface-subtle)] text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
                       title="Delete"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -771,13 +924,13 @@ export function AdminPage({
       {activeTab === 'add-event' && (
         <>
           <div className="space-y-3 pb-4">
-            <p className="text-[10px] uppercase tracking-[0.24em] text-[#3b82f6]">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[var(--accent)]">
               Admin · Campus Events
             </p>
-            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
+            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-[var(--text-primary)]">
               Add an event
             </h1>
-            <p className="text-[15px] text-[#8c8c94] font-light">
+            <p className="text-[15px] text-[var(--text-muted)] font-light">
               Create a calendar listing students can view from the hub.
             </p>
           </div>
@@ -787,6 +940,11 @@ export function AdminPage({
               onSubmit={handlePublishEvent}
               className="lg:col-span-8 obsidian-surface rounded-2xl p-6 sm:p-8 space-y-5"
             >
+              {eventError && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-[13px]">
+                  {eventError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className={labelCls}>Event name *</label>
@@ -870,7 +1028,7 @@ export function AdminPage({
                 />
               </div>
 
-              <label className="inline-flex items-center gap-2 text-[12px] text-[#e3b83e] cursor-pointer hover:text-white transition-colors">
+              <label className="inline-flex items-center gap-2 text-[12px] text-[var(--gold)] cursor-pointer hover:text-[var(--text-primary)] transition-colors">
                 <FileUp className="w-4 h-4" />
                 <span>{eventBanner ? eventBanner.name : 'Upload event banner image (optional)'}</span>
                 <input
@@ -885,7 +1043,7 @@ export function AdminPage({
                 <button
                   type="submit"
                   disabled={publishingEvent}
-                  className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer"
+                  className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer shadow-sm"
                 >
                   {publishingEvent ? 'Publishing...' : 'Publish event →'}
                 </button>
@@ -893,33 +1051,33 @@ export function AdminPage({
             </form>
 
             <div className="lg:col-span-4 obsidian-surface rounded-2xl p-6 space-y-3">
-              <h2 className="font-serif-editorial text-2xl text-white">Before you publish</h2>
-              <p className="text-[13px] text-[#8c8c94] font-light leading-relaxed">
+              <h2 className="font-serif-editorial text-2xl text-[var(--text-primary)]">Before you publish</h2>
+              <p className="text-[13px] text-[var(--text-muted)] font-light leading-relaxed">
                 Confirm the date, time and venue. Tell students what to expect and whether they need to register.
               </p>
             </div>
           </div>
 
           <div className="obsidian-surface rounded-2xl p-6 space-y-3">
-            <div className="font-serif-editorial text-2xl text-white pb-1">
+            <div className="font-serif-editorial text-2xl text-[var(--text-primary)] pb-1">
               Scheduled Campus Events ({events.length})
             </div>
             <div className="space-y-2">
               {events.map((ev) => (
                 <div
                   key={ev.id}
-                  className="px-4 py-3 rounded-xl bg-white/[0.03] flex items-center justify-between gap-4"
+                  className="px-4 py-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] flex items-center justify-between gap-4"
                 >
                   <div>
-                    <div className="text-[14px] text-white">{ev.title}</div>
-                    <div className="text-[12px] text-[#8c8c94] font-light">
+                    <div className="text-[14px] text-[var(--text-primary)]">{ev.title}</div>
+                    <div className="text-[12px] text-[var(--text-muted)] font-light">
                       {formatDisplayDate(ev.event_date)} · {ev.start_time} · {ev.venue} · {ev.rsvp_count} RSVPs
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => api.deleteEvent(ev.id).then(loadAll)}
-                    className="p-2 rounded-lg bg-white/[0.05] text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
+                    className="p-2 rounded-lg bg-[var(--surface-subtle)] text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
                     title="Delete event"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -931,25 +1089,289 @@ export function AdminPage({
         </>
       )}
 
+      {/* MANAGE GALLERY */}
+      {activeTab === 'gallery' && (
+        <>
+          <div className="space-y-3 pb-4">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[var(--accent)]">
+              Admin · Campus Media
+            </p>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-[var(--text-primary)]">
+                Campus gallery
+              </h1>
+              <Link
+                to="/gallery"
+                className="text-[11px] uppercase tracking-[0.18em] text-[var(--accent)] hover:text-[var(--text-primary)] transition-colors pb-1"
+              >
+                View public gallery ↗
+              </Link>
+            </div>
+            <p className="text-[15px] text-[var(--text-muted)] font-light">
+              Upload high-resolution photos from campus life, RUNSA Week, leadership moments, sports, and academics.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <form
+              onSubmit={handlePublishGallery}
+              className="lg:col-span-8 obsidian-surface rounded-2xl p-6 sm:p-8 space-y-5"
+            >
+              <h2 className="font-serif-editorial text-2xl sm:text-3xl text-[var(--text-primary)]">
+                Upload new photo
+              </h2>
+
+              {galleryError && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-[13px]">
+                  {galleryError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Photo title *</label>
+                  <input
+                    required
+                    value={galleryForm.title}
+                    onChange={(e) => setGalleryForm({ ...galleryForm, title: e.target.value })}
+                    placeholder="e.g., Freshers Orientation Convocation"
+                    className={inputCls}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Category</label>
+                  <select
+                    value={galleryForm.category}
+                    onChange={(e) => setGalleryForm({ ...galleryForm, category: e.target.value })}
+                    className={selectCls}
+                  >
+                    <option value="Campus Life">Campus Life</option>
+                    <option value="RUNSA Week">RUNSA Week</option>
+                    <option value="Leadership">Leadership</option>
+                    <option value="Sports">Sports</option>
+                    <option value="Academics & Research">Academics &amp; Research</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Event date</label>
+                  <input
+                    type="date"
+                    value={galleryForm.event_date}
+                    onChange={(e) => setGalleryForm({ ...galleryForm, event_date: e.target.value })}
+                    className={inputCls}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className={labelCls}>Photographer / credit</label>
+                  <input
+                    value={galleryForm.photographer}
+                    onChange={(e) => setGalleryForm({ ...galleryForm, photographer: e.target.value })}
+                    placeholder="RUNSA Media"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className={labelCls}>Caption</label>
+                <textarea
+                  rows={3}
+                  value={galleryForm.caption}
+                  onChange={(e) => setGalleryForm({ ...galleryForm, caption: e.target.value })}
+                  placeholder="Describe the moment, venue, or people featured..."
+                  className={inputCls}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className={labelCls}>Image file *</label>
+                {galleryPreview ? (
+                  <div className="rounded-xl overflow-hidden border border-[var(--hairline-strong)] bg-[var(--surface-subtle)]">
+                    <div className="aspect-[16/9] max-h-[300px] w-full overflow-hidden bg-black/5">
+                      <img
+                        src={galleryPreview}
+                        alt={galleryForm.title || 'Selected gallery preview'}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="px-4 py-3 flex items-center justify-between gap-3 border-t border-[var(--hairline)]">
+                      <div className="min-w-0">
+                        <div className="text-[13px] text-[var(--text-primary)] truncate">
+                          {galleryImage?.name}
+                        </div>
+                        {galleryImage && (
+                          <div className="text-[11px] text-[var(--text-muted)]">
+                            {(galleryImage.size / (1024 * 1024)).toFixed(2)} MB
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setGalleryImage(null)}
+                        className="px-3 py-1.5 rounded-lg bg-[var(--surface-subtle)] hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[11px] uppercase tracking-[0.14em] transition-colors cursor-pointer shrink-0"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <label className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--hairline-strong)] hover:border-[var(--accent)] bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] px-6 py-10 text-center cursor-pointer transition-colors">
+                    <ImageIcon className="w-7 h-7 text-[var(--accent)]" />
+                    <div className="text-[13.5px] text-[var(--text-primary)]">
+                      Click to choose a photo to upload
+                    </div>
+                    <div className="text-[11.5px] text-[var(--text-muted)] font-light">
+                      PNG, JPG, WebP, GIF, or SVG
+                    </div>
+                    <input
+                      type="file"
+                      accept=".png,.jpg,.jpeg,.webp,.gif,.svg"
+                      onChange={(e) => setGalleryImage(e.target.files?.[0] || null)}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+
+              <label className="inline-flex items-center gap-2.5 text-[13px] text-[var(--text-secondary)] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={galleryForm.is_featured}
+                  onChange={(e) => setGalleryForm({ ...galleryForm, is_featured: e.target.checked })}
+                  className="w-4 h-4 rounded accent-[var(--accent-deep)] cursor-pointer"
+                />
+                <span>Feature this photo at the top of the gallery</span>
+              </label>
+
+              <div>
+                <button
+                  type="submit"
+                  disabled={uploadingGallery}
+                  className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] disabled:opacity-60 text-white text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer shadow-sm"
+                >
+                  {uploadingGallery ? 'Uploading...' : 'Publish photo to gallery →'}
+                </button>
+              </div>
+            </form>
+
+            <div className="lg:col-span-4 obsidian-surface rounded-2xl p-6 space-y-3">
+              <h2 className="font-serif-editorial text-2xl text-[var(--text-primary)]">Before you upload</h2>
+              <p className="text-[13px] text-[var(--text-muted)] font-light leading-relaxed">
+                Use clear, well-lit landscape photos where possible so they crop cleanly across the public gallery grid. Include accurate event dates and credit the photographer.
+              </p>
+              <div className="pt-2 border-t border-[var(--hairline)] space-y-1.5 text-[12px] text-[var(--text-secondary)]">
+                <div className="flex items-center justify-between">
+                  <span className="text-[var(--text-muted)]">Published photos</span>
+                  <span className="font-medium text-[var(--text-primary)]">{galleryItems.length}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[var(--text-muted)]">Featured</span>
+                  <span className="font-medium text-[var(--text-primary)]">
+                    {galleryItems.filter((item) => item.is_featured === 1).length}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="obsidian-surface rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between gap-4 pb-2 border-b border-[var(--hairline)]">
+              <h2 className="font-serif-editorial text-2xl sm:text-3xl text-[var(--text-primary)]">
+                Published gallery photos ({galleryItems.length})
+              </h2>
+            </div>
+
+            {galleryItems.length === 0 ? (
+              <div className="py-10 text-center text-[13.5px] text-[var(--text-muted)] font-light">
+                No photos have been uploaded yet. Use the form above to add your first image.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {galleryItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-xl overflow-hidden bg-[var(--surface-subtle)] border border-[var(--hairline)] flex flex-col"
+                  >
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#03163b]/10 dark:bg-[#03163b]">
+                      {item.image_url && !brokenGalleryIds.has(item.id) ? (
+                        <img
+                          src={item.image_url}
+                          alt={item.title}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setBrokenGalleryIds((prev) => new Set(prev).add(item.id))
+                          }
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-[var(--text-muted)]">
+                          <ImageIcon className="w-6 h-6 text-[var(--gold)]" />
+                          <span className="text-[10px] uppercase tracking-[0.14em]">Preview unavailable</span>
+                        </div>
+                      )}
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-[#03163b]/80 text-[#f8fafc] text-[10px] uppercase tracking-[0.14em] backdrop-blur-sm">
+                        {item.category}
+                      </span>
+                      {item.is_featured === 1 && (
+                        <span className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-[#e3b83e] text-[#03163b] text-[10px] uppercase tracking-[0.14em] font-medium">
+                          Featured
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-4 flex items-start justify-between gap-3 flex-1">
+                      <div className="min-w-0 space-y-1">
+                        <div className="text-[14px] text-[var(--text-primary)] font-medium truncate">
+                          {item.title}
+                        </div>
+                        <div className="text-[11.5px] text-[var(--text-muted)] font-light truncate">
+                          {item.photographer || 'RUNSA Media'} · {formatDisplayDate(item.event_date)}
+                        </div>
+                        {item.caption && (
+                          <p className="text-[12px] text-[var(--text-secondary)] font-light line-clamp-2 pt-0.5">
+                            {item.caption}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => api.deleteGalleryItem(item.id).then(loadAll)}
+                        className="p-2 rounded-lg bg-[var(--surface-subtle)] text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors shrink-0"
+                        title="Delete photo"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
       {/* MANAGE COMPLAINTS */}
       {activeTab === 'complaints' && (
         <>
           <div className="space-y-3 pb-4">
-            <p className="text-[10px] uppercase tracking-[0.24em] text-[#3b82f6]">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[var(--accent)]">
               Admin · Student Support
             </p>
-            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
+            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-[var(--text-primary)]">
               Complaint queue
             </h1>
-            <p className="text-[15px] text-[#8c8c94] font-light">
+            <p className="text-[15px] text-[var(--text-muted)] font-light">
               Review incoming student concerns, update resolution statuses, and post official responses.
             </p>
           </div>
 
           <div className="obsidian-surface rounded-2xl p-6 space-y-5">
-            <div className="flex items-center justify-between gap-4 pb-2">
-              <h2 className="font-serif-editorial text-3xl text-white">Incoming reports</h2>
-              <span className="text-[10px] uppercase tracking-[0.22em] text-[#3b82f6]">
+            <div className="flex items-center justify-between gap-4 pb-2 border-b border-[var(--hairline)]">
+              <h2 className="font-serif-editorial text-3xl text-[var(--text-primary)]">Incoming reports</h2>
+              <span className="text-[10px] uppercase tracking-[0.22em] text-[var(--accent)]">
                 Live Queue ({complaints.length})
               </span>
             </div>
@@ -963,20 +1385,20 @@ export function AdminPage({
                 return (
                   <div
                     key={c.id}
-                    className="bg-white/[0.04] rounded-2xl p-5 space-y-3"
+                    className="bg-[var(--surface-subtle)] border border-[var(--hairline)] rounded-2xl p-5 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <div className="font-serif-editorial text-2xl text-white">{c.subject}</div>
-                        <div className="text-[12px] text-[#8c8c94] font-light">
+                        <div className="font-serif-editorial text-2xl text-[var(--text-primary)]">{c.subject}</div>
+                        <div className="text-[12px] text-[var(--text-muted)] font-light">
                           {c.tracking_code} · {c.category} · {c.student_name}
                           {c.location ? ` · ${c.location}` : ''}
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <span
-                          className={`text-[10px] uppercase tracking-[0.2em] ${
-                            c.status === 'Pending' ? 'text-[#e3b83e]' : 'text-[#3b82f6]'
+                          className={`text-[10px] uppercase tracking-[0.2em] font-medium ${
+                            c.status === 'Pending' ? 'text-[var(--gold)]' : 'text-[var(--accent)]'
                           }`}
                         >
                           {c.status}
@@ -984,7 +1406,7 @@ export function AdminPage({
                         <button
                           type="button"
                           onClick={() => api.deleteComplaint(c.id).then(loadAll)}
-                          className="p-2 rounded-lg bg-white/[0.05] text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
+                          className="p-2 rounded-lg bg-[var(--surface-subtle)] text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
                           title="Delete complaint"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -992,7 +1414,7 @@ export function AdminPage({
                       </div>
                     </div>
 
-                    <p className="text-[13px] text-[#8c8c94] font-light bg-white/[0.03] rounded-xl p-3.5">
+                    <p className="text-[13px] text-[var(--text-secondary)] font-light bg-[var(--surface-card-strong)] border border-[var(--hairline)] rounded-xl p-3.5">
                       {c.description}
                     </p>
 
@@ -1005,7 +1427,7 @@ export function AdminPage({
                             [c.id]: { ...edit, status: e.target.value as Complaint['status'] },
                           }))
                         }
-                        className="md:col-span-3 px-3 py-2.5 rounded-xl bg-[#0c0f18] text-[12.5px] text-white outline-none"
+                        className="md:col-span-3 px-3 py-2.5 rounded-xl bg-[var(--surface-select)] border border-[var(--hairline)] text-[12.5px] text-[var(--text-primary)] outline-none"
                       >
                         <option value="Pending">Pending</option>
                         <option value="In Review">In Review</option>
@@ -1022,13 +1444,13 @@ export function AdminPage({
                           }))
                         }
                         placeholder="Write official RUNSA response..."
-                        className="md:col-span-7 px-3.5 py-2.5 rounded-xl bg-white/[0.06] focus:bg-white/[0.09] text-[12.5px] text-white placeholder-white/35 outline-none transition-colors"
+                        className="md:col-span-7 px-3.5 py-2.5 rounded-xl bg-[var(--surface-subtle)] focus:bg-[var(--surface-card-strong)] border border-[var(--hairline)] text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors"
                       />
 
                       <button
                         type="button"
                         onClick={() => handleUpdateComplaint(c.id)}
-                        className="md:col-span-2 py-2.5 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] cursor-pointer transition-colors"
+                        className="md:col-span-2 py-2.5 rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[11px] uppercase tracking-[0.18em] cursor-pointer transition-colors shadow-sm"
                       >
                         Save
                       </button>
@@ -1042,54 +1464,61 @@ export function AdminPage({
       )}
 
       {/* MANAGE STUDENT DIRECTORY */}
-      {activeTab === 'directory' && assoc && (
+      {activeTab === 'directory' && (
         <>
           <div className="space-y-3 pb-4">
-            <p className="text-[10px] uppercase tracking-[0.24em] text-[#3b82f6]">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[var(--accent)]">
               Admin · Student Directory
             </p>
-            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
+            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-[var(--text-primary)]">
               Manage directory content
             </h1>
-            <p className="text-[15px] text-[#8c8c94] font-light">
-              Update association information, executive records, academic programmes, and campus map pins.
+            <p className="text-[15px] text-[var(--text-muted)] font-light">
+              Manage executive records, campus gallery, and map pins.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            {/* Association Profile */}
+          {directoryError && (
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-[13px]">
+              {directoryError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {/* Association Profile (built into the app) */}
             <div className="obsidian-surface rounded-2xl p-6 space-y-4">
-              <h2 className="font-serif-editorial text-2xl text-white">Association profile</h2>
-              <div className="space-y-1.5">
-                <label className={labelCls}>Association name</label>
-                <input
-                  value={assoc.name}
-                  onChange={(e) => setAssoc({ ...assoc, name: e.target.value })}
-                  className={inputCls}
-                />
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-serif-editorial text-2xl text-[var(--text-primary)]">Association profile</h2>
+                <span className="text-[10px] uppercase tracking-[0.16em] text-[var(--gold)]">Built-in</span>
               </div>
-              <div className="space-y-1.5">
-                <label className={labelCls}>Announcement banner</label>
-                <input
-                  value={assoc.announcement_banner}
-                  onChange={(e) => setAssoc({ ...assoc, announcement_banner: e.target.value })}
-                  className={inputCls}
-                />
+              <p className="text-[12.5px] text-[var(--text-muted)] font-light leading-relaxed">
+                This profile is hardcoded directly into the app so it loads instantaneously without fetching from the backend.
+              </p>
+              <div className="rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] p-4 space-y-2.5 text-[12.5px]">
+                <div>
+                  <div className="text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)]">Name</div>
+                  <div className="text-[var(--text-primary)]">{assoc.name}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)]">Motto &amp; Session</div>
+                  <div className="text-[var(--text-primary)]">{assoc.motto} · {assoc.current_session}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)]">Contact</div>
+                  <div className="text-[var(--text-secondary)]">{assoc.contact_email}</div>
+                </div>
               </div>
-              <div className="space-y-1.5">
-                <label className={labelCls}>Summary</label>
-                <textarea
-                  rows={3}
-                  value={assoc.about_summary}
-                  onChange={(e) => setAssoc({ ...assoc, about_summary: e.target.value })}
-                  className={inputCls}
-                />
-              </div>
+              <Link
+                to="/about"
+                className="inline-block text-[11px] uppercase tracking-[0.16em] text-[var(--accent)] hover:text-[var(--text-primary)] transition-colors"
+              >
+                View About page ↗
+              </Link>
             </div>
 
             {/* Executive Record */}
             <div className="obsidian-surface rounded-2xl p-6 space-y-4">
-              <h2 className="font-serif-editorial text-2xl text-white">Add executive record</h2>
+              <h2 className="font-serif-editorial text-2xl text-[var(--text-primary)]">Add executive record</h2>
               <div className="space-y-1.5">
                 <label className={labelCls}>Office</label>
                 <input
@@ -1120,7 +1549,7 @@ export function AdminPage({
                   <option value="past">Past</option>
                 </select>
                 <input
-                  placeholder="2025/2026"
+                  placeholder="2026/2027"
                   value={execForm.session_year}
                   onChange={(e) => setExecForm({ ...execForm, session_year: e.target.value })}
                   className={inputCls}
@@ -1136,51 +1565,7 @@ export function AdminPage({
                 type="file"
                 accept=".png,.jpg,.jpeg,.webp"
                 onChange={(e) => setExecPhoto(e.target.files?.[0] || null)}
-                className="text-[12px] text-[#8c8c94]"
-              />
-            </div>
-
-            {/* Programme Entry */}
-            <div className="obsidian-surface rounded-2xl p-6 space-y-4">
-              <h2 className="font-serif-editorial text-2xl text-white">Add programme entry</h2>
-              <div className="space-y-1.5">
-                <label className={labelCls}>Programme name</label>
-                <input
-                  placeholder="e.g. B.Sc. Data Science"
-                  value={progForm.name}
-                  onChange={(e) => setProgForm({ ...progForm, name: e.target.value })}
-                  className={inputCls}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className={labelCls}>Faculty</label>
-                <input
-                  value={progForm.faculty}
-                  onChange={(e) => setProgForm({ ...progForm, faculty: e.target.value })}
-                  className={inputCls}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <select
-                  value={progForm.degree_type}
-                  onChange={(e) => setProgForm({ ...progForm, degree_type: e.target.value })}
-                  className={selectCls}
-                >
-                  <option value="Undergraduate">Undergraduate</option>
-                  <option value="Postgraduate">Postgraduate</option>
-                </select>
-                <input
-                  placeholder="4 Years"
-                  value={progForm.duration}
-                  onChange={(e) => setProgForm({ ...progForm, duration: e.target.value })}
-                  className={inputCls}
-                />
-              </div>
-              <input
-                placeholder="Short description"
-                value={progForm.description}
-                onChange={(e) => setProgForm({ ...progForm, description: e.target.value })}
-                className={inputCls}
+                className="text-[12px] text-[var(--text-muted)]"
               />
             </div>
           </div>
@@ -1190,14 +1575,14 @@ export function AdminPage({
             <button
               type="button"
               onClick={handleSaveDirectory}
-              className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer"
+              className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer shadow-sm"
             >
               Save directory changes →
             </button>
             <button
               type="button"
               onClick={() => onTabChange('overview')}
-              className="rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer"
+              className="rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] text-[var(--text-primary)] text-[11px] uppercase tracking-[0.18em] px-6 py-3 transition-colors cursor-pointer"
             >
               Back to admin
             </button>
@@ -1206,20 +1591,20 @@ export function AdminPage({
           {/* Existing Executives & Map Pins Quick Manager */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2">
             <div className="obsidian-surface rounded-2xl max-h-[380px] overflow-y-auto editorial-scroll">
-              <div className="px-5 py-3.5 font-serif-editorial text-2xl text-white sticky top-0 bg-[#090b12]/95">
+              <div className="px-5 py-3.5 font-serif-editorial text-2xl text-[var(--text-primary)] sticky top-0 bg-[var(--surface-card-strong)] border-b border-[var(--hairline)]">
                 Executives ({executives.length})
               </div>
-              <div className="px-4 pb-4 space-y-2">
+              <div className="px-4 py-4 space-y-2">
                 {executives.map((ex) => (
                   <div
                     key={ex.id}
-                    className="px-4 py-3 rounded-xl bg-white/[0.03] flex items-center justify-between gap-2"
+                    className="px-4 py-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] flex items-center justify-between gap-2"
                   >
                     <div>
-                      <div className="text-[13.5px] text-white">
-                        {ex.full_name} · <span className="text-[#3b82f6]">{ex.position}</span>
+                      <div className="text-[13.5px] text-[var(--text-primary)]">
+                        {ex.full_name} · <span className="text-[var(--accent)]">{ex.position}</span>
                       </div>
-                      <div className="text-[10.5px] uppercase tracking-[0.14em] text-[#8c8c94]">
+                      <div className="text-[10.5px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
                         {ex.tenure_type} ({ex.session_year})
                       </div>
                     </div>
@@ -1231,14 +1616,14 @@ export function AdminPage({
                           fd.append('tenure_type', ex.tenure_type === 'current' ? 'past' : 'current');
                           api.updateExecutive(ex.id, fd).then(loadAll);
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#3b82f6]/12 hover:bg-[#3b82f6]/25 text-[10px] uppercase tracking-[0.14em] text-[#3b82f6] cursor-pointer transition-colors"
+                        className="px-2.5 py-1.5 rounded-lg bg-[var(--accent-soft)] hover:opacity-90 text-[10px] uppercase tracking-[0.14em] text-[var(--accent)] font-medium cursor-pointer transition-colors"
                       >
                         Mark {ex.tenure_type === 'current' ? 'Past' : 'Current'}
                       </button>
                       <button
                         type="button"
                         onClick={() => api.deleteExecutive(ex.id).then(loadAll)}
-                        className="p-1.5 rounded-lg bg-white/[0.05] text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
+                        className="p-1.5 rounded-lg bg-[var(--surface-subtle)] text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1249,52 +1634,52 @@ export function AdminPage({
             </div>
 
             <div className="obsidian-surface rounded-2xl max-h-[380px] overflow-y-auto editorial-scroll">
-              <div className="px-5 py-3.5 font-serif-editorial text-2xl text-white sticky top-0 bg-[#090b12]/95 flex items-center justify-between">
+              <div className="px-5 py-3.5 font-serif-editorial text-2xl text-[var(--text-primary)] sticky top-0 bg-[var(--surface-card-strong)] border-b border-[var(--hairline)] flex items-center justify-between">
                 <span>OpenStreetMap Pins ({landmarks.length})</span>
-                <Plus className="w-4 h-4 text-[#3b82f6]" />
+                <Plus className="w-4 h-4 text-[var(--accent)]" />
               </div>
-              <div className="p-4 bg-white/[0.03] grid grid-cols-2 gap-2.5 mx-4 mb-3 rounded-xl">
+              <div className="p-4 bg-[var(--surface-subtle)] border border-[var(--hairline)] grid grid-cols-2 gap-2.5 mx-4 my-3 rounded-xl">
                 <input
                   placeholder="New landmark name"
                   value={landmarkForm.name}
                   onChange={(e) => setLandmarkForm({ ...landmarkForm, name: e.target.value })}
-                  className="col-span-2 px-3 py-2 rounded-xl bg-white/[0.06] text-[12px] text-white outline-none"
+                  className="col-span-2 px-3 py-2 rounded-xl bg-[var(--surface-card-strong)] border border-[var(--hairline)] text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
                 />
                 <input
                   placeholder="Lat (7.6812)"
                   value={landmarkForm.latitude}
                   onChange={(e) => setLandmarkForm({ ...landmarkForm, latitude: e.target.value })}
-                  className="px-3 py-2 rounded-xl bg-white/[0.06] text-[12px] text-white outline-none"
+                  className="px-3 py-2 rounded-xl bg-[var(--surface-card-strong)] border border-[var(--hairline)] text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
                 />
                 <input
                   placeholder="Lng (4.4583)"
                   value={landmarkForm.longitude}
                   onChange={(e) => setLandmarkForm({ ...landmarkForm, longitude: e.target.value })}
-                  className="px-3 py-2 rounded-xl bg-white/[0.06] text-[12px] text-white outline-none"
+                  className="px-3 py-2 rounded-xl bg-[var(--surface-card-strong)] border border-[var(--hairline)] text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
                 />
                 <input
                   placeholder="Short description"
                   value={landmarkForm.description}
                   onChange={(e) => setLandmarkForm({ ...landmarkForm, description: e.target.value })}
-                  className="col-span-2 px-3 py-2 rounded-xl bg-white/[0.06] text-[12px] text-white outline-none"
+                  className="col-span-2 px-3 py-2 rounded-xl bg-[var(--surface-card-strong)] border border-[var(--hairline)] text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none"
                 />
               </div>
               <div className="px-4 pb-4 space-y-2">
                 {landmarks.map((lm) => (
                   <div
                     key={lm.id}
-                    className="px-4 py-3 rounded-xl bg-white/[0.03] flex items-center justify-between gap-2"
+                    className="px-4 py-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] flex items-center justify-between gap-2"
                   >
                     <div>
-                      <div className="text-[13px] text-white">{lm.name}</div>
-                      <div className="text-[11px] text-[#8c8c94] font-light">
+                      <div className="text-[13px] text-[var(--text-primary)]">{lm.name}</div>
+                      <div className="text-[11px] text-[var(--text-muted)] font-light">
                         {lm.category} · {lm.latitude}, {lm.longitude}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => api.deleteLandmark(lm.id).then(loadAll)}
-                      className="p-1.5 rounded-lg bg-white/[0.05] text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
+                      className="p-1.5 rounded-lg bg-[var(--surface-subtle)] text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -1307,17 +1692,17 @@ export function AdminPage({
           {/* Campus Gallery Quick Manager */}
           <div className="obsidian-surface rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="font-serif-editorial text-2xl text-white">
+              <h2 className="font-serif-editorial text-2xl text-[var(--text-primary)]">
                 Campus gallery ({galleryItems.length})
               </h2>
               <Link
                 to="/gallery"
-                className="text-[11px] uppercase tracking-[0.16em] text-[#3b82f6] hover:text-white transition-colors"
+                className="text-[11px] uppercase tracking-[0.16em] text-[var(--accent)] hover:text-[var(--text-primary)] transition-colors"
               >
                 Open gallery ↗
               </Link>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-center">
               <input
                 placeholder="Photo title"
                 value={galleryForm.title}
@@ -1343,25 +1728,38 @@ export function AdminPage({
               />
               <input
                 type="file"
-                accept=".png,.jpg,.jpeg,.webp"
+                accept=".png,.jpg,.jpeg,.webp,.gif,.svg"
                 onChange={(e) => setGalleryImage(e.target.files?.[0] || null)}
-                className="text-[12px] text-[#8c8c94] self-center"
+                className="text-[12px] text-[var(--text-muted)]"
               />
+              <button
+                type="button"
+                disabled={uploadingGallery}
+                onClick={() => handlePublishGallery()}
+                className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] disabled:opacity-60 text-white text-[11px] uppercase tracking-[0.16em] px-4 py-2.5 transition-colors cursor-pointer"
+              >
+                {uploadingGallery ? 'Uploading...' : 'Upload photo'}
+              </button>
             </div>
+            {galleryError && (
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-[12.5px]">
+                {galleryError}
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {galleryItems.map((item) => (
                 <div
                   key={item.id}
-                  className="px-4 py-3 rounded-xl bg-white/[0.03] flex items-center justify-between gap-2"
+                  className="px-4 py-3 rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="text-[13px] text-white truncate">{item.title}</div>
-                    <div className="text-[11px] text-[#8c8c94] truncate">{item.category}</div>
+                    <div className="text-[13px] text-[var(--text-primary)] truncate">{item.title}</div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">{item.category}</div>
                   </div>
                   <button
                     type="button"
                     onClick={() => api.deleteGalleryItem(item.id).then(loadAll)}
-                    className="p-1.5 rounded-lg bg-white/[0.05] text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors shrink-0"
+                    className="p-1.5 rounded-lg bg-[var(--surface-subtle)] text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 cursor-pointer transition-colors shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -1376,45 +1774,45 @@ export function AdminPage({
       {activeTab === 'confirmation' && (
         <>
           <div className="space-y-3 pb-4">
-            <p className="text-[10px] uppercase tracking-[0.24em] text-[#3b82f6]">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-[var(--accent)]">
               Admin · Confirmation
             </p>
-            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-white">
+            <h1 className="font-serif-editorial text-4xl sm:text-6xl font-normal leading-[0.98] tracking-[-0.015em] text-[var(--text-primary)]">
               Publication complete
             </h1>
-            <p className="text-[15px] text-[#8c8c94] font-light">
+            <p className="text-[15px] text-[var(--text-muted)] font-light">
               Your updates have been saved to the RUNSA portal database.
             </p>
           </div>
 
           <div className="obsidian-surface rounded-2xl p-7 sm:p-9 space-y-5">
-            <span className="text-[10px] uppercase tracking-[0.22em] text-[#e3b83e] block">
+            <span className="text-[10px] uppercase tracking-[0.22em] text-[var(--gold)] block font-medium">
               ✓ Published
             </span>
 
-            <h2 className="font-serif-editorial text-3xl sm:text-4xl text-white">
+            <h2 className="font-serif-editorial text-3xl sm:text-4xl text-[var(--text-primary)]">
               {confirmMessage.title}
             </h2>
 
-            <p className="text-[15px] text-[#8c8c94] font-light">{confirmMessage.detail}</p>
+            <p className="text-[15px] text-[var(--text-muted)] font-light">{confirmMessage.detail}</p>
 
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 to="/memos"
-                className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors"
+                className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors shadow-sm"
               >
                 View bulletin ↗
               </Link>
               <Link
                 to="/events"
-                className="rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors"
+                className="rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] text-[var(--text-primary)] text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors"
               >
                 View events ↗
               </Link>
               <button
                 type="button"
                 onClick={() => onTabChange('overview')}
-                className="rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer"
+                className="rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] text-[var(--text-primary)] text-[11px] uppercase tracking-[0.18em] px-5 py-2.5 transition-colors cursor-pointer"
               >
                 Back to admin
               </button>

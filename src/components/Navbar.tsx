@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
 
 interface NavbarProps {
   isAdmin: boolean;
@@ -11,7 +12,6 @@ interface NavbarProps {
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
   { to: '/executives', label: 'Leadership' },
-  { to: '/programmes', label: 'Programmes' },
   { to: '/memos', label: 'Bulletin' },
   { to: '/events', label: 'Events' },
   { to: '/gallery', label: 'Gallery' },
@@ -44,25 +44,26 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
     { id: 'overview', label: 'Overview' },
     { id: 'upload-memo', label: 'Bulletin' },
     { id: 'add-event', label: 'Events' },
+    { id: 'gallery', label: 'Gallery' },
     { id: 'complaints', label: 'Complaints' },
     { id: 'directory', label: 'Directory' },
   ];
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 h-20 flex items-center justify-between px-6 md:px-10 bg-[#05070c]/85 shadow-lg shadow-black/25">
+      <header className="fixed top-0 left-0 right-0 z-40 h-20 flex items-center justify-between px-6 md:px-10 bg-[var(--surface-header)] border-b border-[var(--hairline)] shadow-[var(--shadow-header)] backdrop-blur-md transition-colors duration-300">
         {isAdminRoute && isAdmin ? (
           <button
             type="button"
             onClick={() => onAdminTab?.('overview')}
-            className="font-serif-editorial text-[20px] md:text-[22px] tracking-[0.22em] font-medium text-white hover:text-[#3b82f6] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-serif-editorial text-[20px] md:text-[22px] tracking-[0.22em] font-medium text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             RUNSA
           </button>
         ) : (
           <Link
             to="/"
-            className="font-serif-editorial text-[20px] md:text-[22px] tracking-[0.22em] font-medium text-white hover:text-[#3b82f6] transition-colors whitespace-nowrap shrink-0"
+            className="font-serif-editorial text-[20px] md:text-[22px] tracking-[0.22em] font-medium text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap shrink-0"
           >
             RUNSA
           </Link>
@@ -80,7 +81,9 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
                   type="button"
                   onClick={() => onAdminTab?.(t.id)}
                   className={`text-[10.5px] tracking-[0.18em] uppercase font-normal transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    active ? 'text-[#3b82f6]' : 'text-white/75 hover:text-white'
+                    active
+                      ? 'text-[var(--accent)] font-medium'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {t.label}
@@ -89,7 +92,7 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
             })}
           </nav>
         ) : (
-          <nav className="hidden lg:flex items-center gap-6 xl:gap-8" aria-label="Primary navigation">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-7" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
@@ -97,7 +100,9 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   `text-[10.5px] tracking-[0.18em] uppercase transition-colors whitespace-nowrap shrink-0 ${
-                    isActive ? 'text-[#3b82f6] font-medium' : 'text-white/75 hover:text-white'
+                    isActive
+                      ? 'text-[var(--accent)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`
                 }
               >
@@ -107,15 +112,16 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
           </nav>
         )}
 
-        <div className="flex items-center gap-5 shrink-0">
+        <div className="flex items-center gap-4 sm:gap-5 shrink-0">
           {isAdminRoute && isAdmin && (
             <Link
               to="/"
-              className="hidden sm:inline-block text-[10px] tracking-[0.18em] uppercase text-white/80 hover:text-[#3b82f6] transition-colors whitespace-nowrap"
+              className="hidden sm:inline-block text-[10px] tracking-[0.18em] uppercase text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap"
             >
               Student Hub ↗
             </Link>
           )}
+          <ThemeToggle compact />
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
@@ -125,7 +131,7 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
             {Array.from({ length: 9 }).map((_, idx) => (
               <span
                 key={idx}
-                className="w-[3.5px] h-[3.5px] bg-white group-hover:bg-[#3b82f6] transition-colors"
+                className="w-[3.5px] h-[3.5px] bg-[var(--text-primary)] group-hover:bg-[var(--accent)] transition-colors"
               />
             ))}
           </button>
@@ -135,7 +141,7 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
       {/* Blurred backdrop over the rest of the screen */}
       <div
         onClick={() => setSidebarOpen(false)}
-        className={`fixed inset-0 z-50 bg-black/55 backdrop-blur-md transition-opacity duration-300 ${
+        className={`fixed inset-0 z-50 bg-black/30 dark:bg-black/55 backdrop-blur-md transition-opacity duration-300 ${
           sidebarOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         aria-hidden={!sidebarOpen}
@@ -143,7 +149,7 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
 
       {/* Content-fitted navigation sidebar */}
       <aside
-        className={`fixed top-0 right-0 bottom-0 z-50 w-fit max-w-[90vw] rounded-l-2xl bg-[#07090f] flex flex-col justify-between p-6 sm:p-10 shadow-2xl transition-transform duration-300 ease-out ${
+        className={`fixed top-0 right-0 bottom-0 z-50 w-fit max-w-[90vw] rounded-l-2xl bg-[var(--surface-drawer)] border-l border-[var(--hairline)] flex flex-col justify-between p-6 sm:p-10 shadow-2xl transition-transform duration-300 ease-out ${
           sidebarOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
         aria-label="Navigation Sidebar"
@@ -153,7 +159,7 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
           <Link
             to="/"
             onClick={() => setSidebarOpen(false)}
-            className="font-serif-editorial text-[18px] tracking-[0.22em] text-white whitespace-nowrap"
+            className="font-serif-editorial text-[18px] tracking-[0.22em] text-[var(--text-primary)] whitespace-nowrap"
           >
             RUNSA
           </Link>
@@ -161,7 +167,7 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation sidebar"
-            className="p-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.14] text-white/80 hover:text-white transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -176,7 +182,9 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
                 `font-serif-editorial text-lg sm:text-xl whitespace-nowrap transition-colors ${
-                  isActive ? 'text-[#3b82f6]' : 'text-white hover:text-[#3b82f6]'
+                  isActive
+                    ? 'text-[var(--accent)]'
+                    : 'text-[var(--text-primary)] hover:text-[var(--accent)]'
                 }`
               }
             >
@@ -188,7 +196,7 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
             onClick={() => setSidebarOpen(false)}
             className={({ isActive }) =>
               `font-serif-editorial text-lg sm:text-xl pt-2 whitespace-nowrap transition-colors ${
-                isActive ? 'text-[#e3b83e]' : 'text-[#e3b83e]/85 hover:text-[#e3b83e]'
+                isActive ? 'text-[var(--gold)]' : 'text-[var(--gold)] opacity-85 hover:opacity-100'
               }`
             }
           >
@@ -196,8 +204,16 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
           </NavLink>
         </nav>
 
-        <div className="text-[10px] uppercase tracking-[0.2em] text-white/40 whitespace-nowrap">
-          Redeemer&apos;s University · Ede
+        <div className="space-y-3 pt-4 border-t border-[var(--hairline)]">
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-[10px] uppercase tracking-[0.18em] text-[var(--text-muted)]">
+              Appearance
+            </span>
+            <ThemeToggle compact />
+          </div>
+          <div className="text-[10px] uppercase tracking-[0.2em] text-[var(--text-muted)] whitespace-nowrap">
+            Redeemer&apos;s University · Ede
+          </div>
         </div>
       </aside>
     </>

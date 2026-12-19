@@ -27,20 +27,20 @@ export function EventsPage({ isAdmin }: EventsPageProps) {
     <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-2">
-          <p className="text-[10.5px] uppercase tracking-[0.22em] text-[#e3b83e]">
+          <p className="text-[10.5px] uppercase tracking-[0.22em] text-[var(--gold)]">
             Student Life · What’s On
           </p>
-          <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-white">
+          <h1 className="font-serif-editorial text-4xl sm:text-6xl leading-[1.06] text-[var(--text-primary)]">
             Campus events
           </h1>
-          <p className="text-[15px] text-white/75 font-light">
+          <p className="text-[15px] text-[var(--text-secondary)] font-light">
             See what’s coming up from the Redeemer’s University Students’ Association.
           </p>
         </div>
 
         <Link
           to="/admin"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[12px] uppercase tracking-[0.14em] font-semibold transition self-start"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[12px] uppercase tracking-[0.14em] font-semibold transition self-start shadow-sm"
         >
           <Plus className="w-4 h-4" />
           {isAdmin ? 'Add event' : 'Admin add event ↗'}
@@ -56,8 +56,8 @@ export function EventsPage({ isAdmin }: EventsPageProps) {
             onClick={() => setCategory(cat)}
             className={`px-3.5 py-1.5 rounded-xl text-[11px] uppercase tracking-[0.12em] whitespace-nowrap transition cursor-pointer ${
               category === cat
-                ? 'bg-[#2563eb] text-white'
-                : 'bg-white/[0.06] text-[#8c8c94] hover:bg-white/[0.12] hover:text-white'
+                ? 'bg-[var(--accent-deep)] text-white shadow-sm'
+                : 'bg-[var(--surface-subtle)] border border-[var(--hairline)] text-[var(--text-muted)] hover:bg-[var(--surface-subtle-hover)] hover:text-[var(--text-primary)]'
             }`}
           >
             {cat}
@@ -66,7 +66,7 @@ export function EventsPage({ isAdmin }: EventsPageProps) {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl bg-[#090b12]/82 p-12 text-center text-[#8c8c94]">
+        <div className="obsidian-surface p-12 text-center text-[var(--text-muted)]">
           No upcoming events in this category.
         </div>
       ) : (
@@ -79,17 +79,17 @@ export function EventsPage({ isAdmin }: EventsPageProps) {
             return (
               <article
                 key={ev.id}
-                className="rounded-2xl bg-[#090b12]/82 p-6 flex flex-col justify-between gap-4 card-lift shadow-lg shadow-black/25"
+                className="obsidian-surface p-6 flex flex-col justify-between gap-4 card-lift"
               >
                 <div className="space-y-3.5">
                   {ev.banner_url ? (
-                    <div className="overflow-hidden rounded-xl h-[132px] relative bg-black">
+                    <div className="overflow-hidden rounded-xl h-[132px] relative bg-[#03163b]">
                       <img
                         src={ev.banner_url}
                         alt={ev.title}
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute top-2.5 left-2.5 rounded-lg bg-[#05070c]/90 text-white px-2.5 py-1 flex items-baseline gap-1.5">
+                      <div className="absolute top-2.5 left-2.5 rounded-lg bg-[#03163b]/90 text-[#f8fafc] px-2.5 py-1 flex items-baseline gap-1.5">
                         <span className="font-serif-editorial text-xl leading-none">{day}</span>
                         <span className="text-[10px] uppercase tracking-[0.14em] text-[#e3b83e]">
                           {month}
@@ -97,34 +97,34 @@ export function EventsPage({ isAdmin }: EventsPageProps) {
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-xl bg-white/[0.04] p-4 flex items-baseline gap-3">
-                      <span className="font-serif-editorial text-5xl leading-none text-white">
+                    <div className="rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] p-4 flex items-baseline gap-3">
+                      <span className="font-serif-editorial text-5xl leading-none text-[var(--text-primary)]">
                         {day}
                       </span>
-                      <span className="text-[12px] uppercase tracking-[0.18em] text-[#e3b83e]">
+                      <span className="text-[12px] uppercase tracking-[0.18em] text-[var(--gold)]">
                         {month}
                       </span>
                     </div>
                   )}
 
-                  <span className="inline-block text-[10.5px] tracking-[0.16em] text-[#3b82f6] uppercase">
+                  <span className="inline-block text-[10.5px] tracking-[0.16em] text-[var(--accent)] uppercase">
                     {ev.category}
                   </span>
 
-                  <h2 className="font-serif-editorial text-2xl text-white">{ev.title}</h2>
+                  <h2 className="font-serif-editorial text-2xl text-[var(--text-primary)]">{ev.title}</h2>
 
-                  <p className="text-[13.5px] leading-relaxed text-[#8c8c94] line-clamp-3 font-light">
+                  <p className="text-[13.5px] leading-relaxed text-[var(--text-muted)] line-clamp-3 font-light">
                     {ev.description}
                   </p>
 
-                  <p className="text-[12.5px] text-white/80">
+                  <p className="text-[12.5px] text-[var(--text-secondary)]">
                     {ev.start_time} · {ev.venue}
                   </p>
                 </div>
 
                 <Link
                   to={`/events/${ev.id}`}
-                  className="inline-flex self-start rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[12px] uppercase tracking-[0.14em] font-semibold px-4 py-2.5 transition"
+                  className="inline-flex self-start rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[12px] uppercase tracking-[0.14em] font-semibold px-4 py-2.5 transition shadow-sm"
                 >
                   Event details ↗
                 </Link>
@@ -134,7 +134,7 @@ export function EventsPage({ isAdmin }: EventsPageProps) {
         </div>
       )}
 
-      <div className="rounded-2xl bg-[#090b12]/80 px-5 py-3.5 text-[12.5px] text-[#8c8c94]">
+      <div className="obsidian-surface px-5 py-3.5 text-[12.5px] text-[var(--text-muted)]">
         Campus events are published by RUNSA Directorates and clubs from the Admin workspace.
       </div>
     </div>

@@ -4,7 +4,7 @@ Official web application for **Redeemer's University Students' Association (RUNS
 
 ## Features
 
-- **Student Association Profile (`/about`)**: History (established January 8, 2008), motto (*"Running with the Vision"*), mission, vision, governance structure (Executive Council, SRC, STUWES, Judicial & Ethics Committee), and secretariat contact details.
+- **Student Association Profile (`/about`)**: History (established January 8, 2008), motto (*"One Body, One Vision"*), mission, vision, governance structure (Executive Council, SRC, STUWES, Judicial & Ethics Committee), and secretariat contact details.
 - **Current & Past Executives Directory (`/executives`)**: Filterable directory showcasing current Executive Council officers and past administrations by academic session.
 - **Academic Programmes (`/programmes`)**: Searchable catalogue of NUC-accredited undergraduate and postgraduate programmes across Redeemer's University faculties.
 - **Memos & Flyers (`/memos`)**: Official circulars, welfare notices, SRC bulletins, and downloadable/previewable flyers (supports PNG, JPG, WEBP, SVG, and PDF uploads).

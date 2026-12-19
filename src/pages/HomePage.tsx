@@ -1,38 +1,34 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import type { RunsaLightingMode } from '../lib/runsa3dShowcase';
-import type { AssociationInfo, EventItem, GalleryItem, MemoItem } from '../types';
+import { ASSOCIATION_PROFILE } from '../data/associationProfile';
+import type { EventItem, GalleryItem, MemoItem } from '../types';
 
 interface HomePageProps {
   onSceneChange: (idx: number) => void;
-  isOrbitMode: boolean;
-  onOrbitChange: (orbit: boolean) => void;
-  lighting: RunsaLightingMode;
-  onLightingChange: (mode: RunsaLightingMode) => void;
 }
 
-export function HomePage({
-  onSceneChange,
-  isOrbitMode,
-  onOrbitChange,
-  lighting,
-  onLightingChange,
-}: HomePageProps) {
-  const [assoc, setAssoc] = useState<AssociationInfo | null>(null);
+export function HomePage({ onSceneChange }: HomePageProps) {
+  const assoc = ASSOCIATION_PROFILE;
   const [memos, setMemos] = useState<MemoItem[]>([]);
   const [events, setEvents] = useState<EventItem[]>([]);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
 
   useEffect(() => {
-    Promise.all([api.getAssociation(), api.getMemos(), api.getEvents(), api.getGallery()])
-      .then(([assocRes, memoRes, eventRes, galleryRes]) => {
-        setAssoc(assocRes);
-        setMemos(memoRes.slice(0, 3));
-        setEvents(eventRes.slice(0, 3));
-        setGallery(galleryRes.slice(0, 3));
-      })
-      .catch(console.error);
+    let active = true;
+    Promise.allSettled([
+      api.getMemos(),
+      api.getEvents(),
+      api.getGallery(),
+    ]).then(([memoRes, eventRes, galleryRes]) => {
+      if (!active) return;
+      if (memoRes.status === 'fulfilled') setMemos(memoRes.value.slice(0, 3));
+      if (eventRes.status === 'fulfilled') setEvents(eventRes.value.slice(0, 3));
+      if (galleryRes.status === 'fulfilled') setGallery(galleryRes.value.slice(0, 3));
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Scroll-driven pose transitions on the fixed background 3D crest (`showcase.setScene`)
@@ -42,7 +38,6 @@ export function HomePage({
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (isOrbitMode) return;
         let bestEntry: IntersectionObserverEntry | null = null;
         for (const entry of entries) {
           if (entry.isIntersecting) {
@@ -66,7 +61,7 @@ export function HomePage({
 
     sections.forEach((sec) => observer.observe(sec));
     return () => observer.disconnect();
-  }, [isOrbitMode, onSceneChange]);
+  }, [onSceneChange]);
 
   const resourceCards = [
     {
@@ -77,9 +72,9 @@ export function HomePage({
     },
     {
       index: '02',
-      title: 'Programmes',
-      desc: 'Explore undergraduate, part time and postgraduate study.',
-      to: '/programmes',
+      title: 'Gallery',
+      desc: 'Browse photos from campus life, RUNSA Week, and events.',
+      to: '/gallery',
     },
     {
       index: '03',
@@ -101,16 +96,16 @@ export function HomePage({
       <section
         id="section-0"
         data-scene="3"
-        className="flex flex-col justify-start pt-6 pb-8"
+        className="flex flex-col justify-start pt-0 md:pt-6 pb-8"
       >
-        <div className="w-full lg:w-[50%] space-y-6">
+        <div className="w-full md:w-[54%] lg:w-[50%] pt-[clamp(235px,calc((100svh-5rem)*0.43),370px)] md:pt-0 space-y-6">
           <div className="space-y-4">
-            <p className="text-[10.5px] uppercase tracking-[0.24em] text-[#e3b83e]">
+            <p className="text-[10.5px] uppercase tracking-[0.24em] text-[var(--gold)]">
               {assoc?.university_name || "Redeemer's University, Ede"} · Est.{' '}
               {assoc?.established_year || '2008'}
             </p>
 
-            <h1 className="font-serif-editorial text-[21px] sm:text-[30px] lg:text-[28px] xl:text-[34px] leading-[1.18] tracking-[0.02em] text-white">
+            <h1 className="font-serif-editorial text-[21px] sm:text-[30px] lg:text-[28px] xl:text-[34px] leading-[1.18] tracking-[0.02em] text-[var(--text-primary)]">
               Your Voice,
               <br />
               Welfare &amp; Campus Community at
@@ -118,7 +113,7 @@ export function HomePage({
               Redeemer’s University
             </h1>
 
-            <p className="text-[15px] sm:text-[16px] leading-[1.65] text-white/75 max-w-[520px] font-light">
+            <p className="text-[15px] sm:text-[16px] leading-[1.65] text-[var(--text-secondary)] max-w-[520px] font-light">
               {assoc?.hero_subheadline ||
                 'Meet the students who represent you, keep up with campus life, and raise the issues that matter.'}
             </p>
@@ -127,40 +122,22 @@ export function HomePage({
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <Link
               to="/executives"
-              className="rounded-xl bg-[#e3b83e] hover:bg-[#edd16f] text-[#05070c] font-semibold text-[13px] px-5 py-3 transition"
+              className="rounded-xl bg-[#e3b83e] hover:bg-[#f7dc7e] text-[#03163b] font-semibold text-[13px] px-5 py-3 transition shadow-sm"
             >
               Meet the executives ↗
             </Link>
             <Link
               to="/events"
-              className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white font-semibold text-[13px] px-5 py-3 transition"
+              className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white font-semibold text-[13px] px-5 py-3 transition shadow-sm"
             >
               Browse events
             </Link>
             <Link
               to="/complaints"
-              className="rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-white text-[13px] font-medium px-4 py-3 transition"
+              className="rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] text-[var(--text-primary)] text-[13px] font-medium px-4 py-3 transition"
             >
               Raise a concern
             </Link>
-          </div>
-
-          {/* 3D Background Scene Controls */}
-          <div className="flex flex-wrap items-center gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={() => onOrbitChange(!isOrbitMode)}
-              className="rounded-xl bg-[#090b12]/80 hover:bg-[#131929] text-white text-[11px] uppercase tracking-[0.16em] px-4 py-2.5 transition cursor-pointer"
-            >
-              Orbit / Inspect 3D Crest
-            </button>
-            <button
-              type="button"
-              onClick={() => onLightingChange(lighting === 'studio' ? 'full' : 'studio')}
-              className="rounded-xl bg-[#090b12]/80 hover:bg-[#131929] text-white/85 hover:text-white text-[11px] uppercase tracking-[0.16em] px-4 py-2.5 transition cursor-pointer"
-            >
-              Lighting: {lighting === 'studio' ? 'Studio' : 'Full'}
-            </button>
           </div>
         </div>
       </section>
@@ -169,10 +146,10 @@ export function HomePage({
       <section id="section-1" data-scene="1" className="scroll-mt-24 pt-6">
         <div className="w-full lg:w-[56%] space-y-5">
           <div>
-            <p className="text-[10.5px] uppercase tracking-[0.22em] text-[#3b82f6] mb-2">
+            <p className="text-[10.5px] uppercase tracking-[0.22em] text-[var(--accent)] mb-2">
               Student Services
             </p>
-            <h2 className="font-serif-editorial text-4xl sm:text-5xl text-white">
+            <h2 className="font-serif-editorial text-4xl sm:text-5xl text-[var(--text-primary)]">
               Explore student life
             </h2>
           </div>
@@ -182,16 +159,16 @@ export function HomePage({
               <Link
                 key={card.to}
                 to={card.to}
-                className="text-left rounded-2xl bg-[#090b12]/80 hover:bg-[#0e121e]/90 p-6 flex flex-col gap-3 transition-colors card-lift"
+                className="text-left obsidian-surface hover:bg-[var(--surface-card-strong)] p-6 flex flex-col gap-3 transition-colors card-lift"
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="text-[11px] font-semibold tracking-[0.18em] text-[#3b82f6]">
+                  <span className="text-[11px] font-semibold tracking-[0.18em] text-[var(--accent)]">
                     {card.index}
                   </span>
-                  <span className="text-[18px] text-[#e3b83e]">↗</span>
+                  <span className="text-[18px] text-[var(--gold)]">↗</span>
                 </div>
-                <h3 className="font-serif-editorial text-2xl text-white">{card.title}</h3>
-                <p className="text-[13px] leading-[1.55] text-[#8c8c94] font-light">{card.desc}</p>
+                <h3 className="font-serif-editorial text-2xl text-[var(--text-primary)]">{card.title}</h3>
+                <p className="text-[13px] leading-[1.55] text-[var(--text-muted)] font-light">{card.desc}</p>
               </Link>
             ))}
           </div>
@@ -201,17 +178,17 @@ export function HomePage({
       {/* Latest Updates & Upcoming Events */}
       <section id="section-2" data-scene="2" className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Latest Updates */}
-        <div className="rounded-2xl bg-[#090b12]/82 p-6 sm:p-7 flex flex-col gap-5 shadow-lg shadow-black/25">
+        <div className="obsidian-surface p-6 sm:p-7 flex flex-col gap-5">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.2em] text-[#3b82f6] mb-1">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--accent)] mb-1">
                 Secretariat Feed
               </p>
-              <h2 className="font-serif-editorial text-3xl text-white">Latest updates</h2>
+              <h2 className="font-serif-editorial text-3xl text-[var(--text-primary)]">Latest updates</h2>
             </div>
             <Link
               to="/memos"
-              className="rounded-xl bg-white/[0.07] hover:bg-white/[0.14] px-4 py-2 text-[11px] uppercase tracking-[0.16em] text-white transition shrink-0"
+              className="rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] px-4 py-2 text-[11px] uppercase tracking-[0.16em] text-[var(--text-primary)] transition shrink-0"
             >
               View bulletin
             </Link>
@@ -225,26 +202,26 @@ export function HomePage({
                 <Link
                   key={memo.id}
                   to={`/memos/${memo.id}`}
-                  className="flex items-center gap-3.5 px-3 py-3 rounded-xl hover:bg-white/[0.04] transition group"
+                  className="flex items-center gap-3.5 px-3 py-3 rounded-xl hover:bg-[var(--surface-subtle)] transition group"
                 >
                   <span
                     className={`rounded-lg text-[10px] uppercase tracking-[0.16em] font-semibold px-2.5 py-1 shrink-0 ${
                       isFlyer
-                        ? 'text-[#e3b83e] bg-[#e3b83e]/12'
-                        : 'text-[#3b82f6] bg-[#3b82f6]/12'
+                        ? 'text-[var(--gold)] bg-[var(--gold-soft)]'
+                        : 'text-[var(--accent)] bg-[var(--accent-soft)]'
                     }`}
                   >
                     {isFlyer ? 'Flyer' : 'Memo'}
                   </span>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[15px] font-medium text-white group-hover:text-[#3b82f6] truncate transition">
+                    <div className="text-[15px] font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] truncate transition">
                       {memo.title}
                     </div>
-                    <div className="text-[12px] text-[#8c8c94] truncate mt-0.5">
+                    <div className="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
                       {memo.category} · {memo.issued_by}
                     </div>
                   </div>
-                  <span className="text-[#3b82f6] group-hover:translate-x-1 transition-transform">↗</span>
+                  <span className="text-[var(--accent)] group-hover:translate-x-1 transition-transform">↗</span>
                 </Link>
               );
             })}
@@ -252,17 +229,17 @@ export function HomePage({
         </div>
 
         {/* Upcoming Events */}
-        <div className="rounded-2xl bg-[#090b12]/82 p-6 sm:p-7 flex flex-col gap-5 shadow-lg shadow-black/25">
+        <div className="obsidian-surface p-6 sm:p-7 flex flex-col gap-5">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.2em] text-[#e3b83e] mb-1">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--gold)] mb-1">
                 Campus Calendar
               </p>
-              <h2 className="font-serif-editorial text-3xl text-white">Upcoming events</h2>
+              <h2 className="font-serif-editorial text-3xl text-[var(--text-primary)]">Upcoming events</h2>
             </div>
             <Link
               to="/events"
-              className="rounded-xl bg-white/[0.07] hover:bg-white/[0.14] px-4 py-2 text-[11px] uppercase tracking-[0.16em] text-white transition shrink-0"
+              className="rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] px-4 py-2 text-[11px] uppercase tracking-[0.16em] text-[var(--text-primary)] transition shrink-0"
             >
               All events
             </Link>
@@ -277,25 +254,25 @@ export function HomePage({
                 <Link
                   key={ev.id}
                   to={`/events/${ev.id}`}
-                  className="flex items-center gap-4 px-3 py-3 rounded-xl hover:bg-white/[0.04] transition group"
+                  className="flex items-center gap-4 px-3 py-3 rounded-xl hover:bg-[var(--surface-subtle)] transition group"
                 >
-                  <div className="w-12 py-1.5 rounded-xl bg-white/[0.05] flex flex-col items-center justify-center shrink-0">
-                    <span className="font-serif-editorial text-xl leading-none text-white">
+                  <div className="w-12 py-1.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--hairline)] flex flex-col items-center justify-center shrink-0">
+                    <span className="font-serif-editorial text-xl leading-none text-[var(--text-primary)]">
                       {day}
                     </span>
-                    <span className="text-[9.5px] tracking-[0.16em] text-[#e3b83e] mt-1">
+                    <span className="text-[9.5px] tracking-[0.16em] text-[var(--gold)] mt-1">
                       {month}
                     </span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[15px] font-medium text-white group-hover:text-[#e3b83e] truncate transition">
+                    <div className="text-[15px] font-medium text-[var(--text-primary)] group-hover:text-[var(--gold)] truncate transition">
                       {ev.title}
                     </div>
-                    <div className="text-[12px] text-[#8c8c94] truncate mt-0.5">
+                    <div className="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
                       {ev.start_time} · {ev.venue}
                     </div>
                   </div>
-                  <span className="text-[#e3b83e] group-hover:translate-x-1 transition-transform">↗</span>
+                  <span className="text-[var(--gold)] group-hover:translate-x-1 transition-transform">↗</span>
                 </Link>
               );
             })}
@@ -305,17 +282,17 @@ export function HomePage({
 
       {/* Campus Gallery Highlights */}
       <section id="section-gallery" data-scene="2" className="scroll-mt-24">
-        <div className="rounded-2xl bg-[#090b12]/82 p-6 sm:p-7 space-y-5 shadow-lg shadow-black/25">
+        <div className="obsidian-surface p-6 sm:p-7 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.2em] text-[#e3b83e] mb-1">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[var(--gold)] mb-1">
                 Media Archive
               </p>
-              <h2 className="font-serif-editorial text-3xl text-white">Campus gallery</h2>
+              <h2 className="font-serif-editorial text-3xl text-[var(--text-primary)]">Campus gallery</h2>
             </div>
             <Link
               to="/gallery"
-              className="rounded-xl bg-white/[0.07] hover:bg-white/[0.14] px-4 py-2 text-[11px] uppercase tracking-[0.16em] text-white transition shrink-0"
+              className="rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] px-4 py-2 text-[11px] uppercase tracking-[0.16em] text-[var(--text-primary)] transition shrink-0"
             >
               View gallery ↗
             </Link>
@@ -326,24 +303,24 @@ export function HomePage({
               <Link
                 key={item.id}
                 to="/gallery"
-                className="group rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] overflow-hidden flex flex-col card-lift transition-colors"
+                className="group rounded-2xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] overflow-hidden flex flex-col card-lift transition-colors"
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0c111e]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#03163b]">
                   <img
                     src={item.image_url}
                     alt={item.title}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#090b12]/80 backdrop-blur-md text-[10px] uppercase tracking-[0.16em] text-[#e3b83e]">
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#03163b]/85 backdrop-blur-md text-[10px] uppercase tracking-[0.16em] text-[#e3b83e]">
                     {item.category}
                   </span>
                 </div>
                 <div className="p-4 space-y-1">
-                  <h3 className="font-serif-editorial text-xl text-white group-hover:text-[#3b82f6] transition-colors truncate">
+                  <h3 className="font-serif-editorial text-xl text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors truncate">
                     {item.title}
                   </h3>
-                  <p className="text-[12px] text-[#8c8c94] truncate">
+                  <p className="text-[12px] text-[var(--text-muted)] truncate">
                     {item.photographer || 'RUNSA Media'}
                   </p>
                 </div>
@@ -355,14 +332,14 @@ export function HomePage({
 
       {/* About the Association & Welfare Desk */}
       <section id="section-3" data-scene="0" className="scroll-mt-24">
-        <div className="rounded-2xl bg-[#090b12]/84 p-7 sm:p-10 space-y-8 shadow-lg shadow-black/25">
+        <div className="obsidian-surface p-7 sm:p-10 space-y-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-2 max-w-[780px]">
-              <p className="text-[10.5px] uppercase tracking-[0.22em] text-[#3b82f6]">
-                {assoc?.motto || 'Running with the Vision'} · {assoc?.current_session || '2025/2026 Academic Session'}
+              <p className="text-[10.5px] uppercase tracking-[0.22em] text-[var(--accent)]">
+                {assoc?.motto || 'One Body, One Vision'} · {assoc?.current_session || '2026/2027 Academic Session'}
               </p>
-              <h2 className="font-serif-editorial text-4xl text-white">About the association</h2>
-              <p className="text-[14.5px] leading-[1.7] text-white/75 font-light">
+              <h2 className="font-serif-editorial text-4xl text-[var(--text-primary)]">About the association</h2>
+              <p className="text-[14.5px] leading-[1.7] text-[var(--text-secondary)] font-light">
                 {assoc?.about_summary ||
                   "RUNSA represents students at Redeemer's University, Ede. It brings student concerns to the university and helps students stay informed and involved in campus life."}
               </p>
@@ -371,34 +348,34 @@ export function HomePage({
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link
                 to="/about"
-                className="rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-white text-[12px] uppercase tracking-[0.14em] px-5 py-3 transition"
+                className="rounded-xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-subtle-hover)] border border-[var(--hairline)] text-[var(--text-primary)] text-[12px] uppercase tracking-[0.14em] px-5 py-3 transition"
               >
                 Association profile
               </Link>
               <Link
                 to="/complaints"
-                className="rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] text-white text-[12px] uppercase tracking-[0.14em] font-semibold px-5 py-3 transition"
+                className="rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[12px] uppercase tracking-[0.14em] font-semibold px-5 py-3 transition"
               >
                 Raise a concern ↗
               </Link>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-[var(--hairline)]">
             <div>
-              <h3 className="text-[11px] uppercase tracking-[0.2em] text-[#e3b83e] mb-2">
+              <h3 className="text-[11px] uppercase tracking-[0.2em] text-[var(--gold)] mb-2">
                 Our Mission
               </h3>
-              <p className="text-[13.5px] leading-[1.65] text-[#8c8c94] font-light">
+              <p className="text-[13.5px] leading-[1.65] text-[var(--text-muted)] font-light">
                 {assoc?.mission ||
                   'To champion student welfare, academic excellence, ethical leadership, and spiritual growth across every college and residence hall at Redeemer’s University.'}
               </p>
             </div>
             <div>
-              <h3 className="text-[11px] uppercase tracking-[0.2em] text-[#3b82f6] mb-2">
+              <h3 className="text-[11px] uppercase tracking-[0.2em] text-[var(--accent)] mb-2">
                 Our Vision
               </h3>
-              <p className="text-[13.5px] leading-[1.65] text-[#8c8c94] font-light">
+              <p className="text-[13.5px] leading-[1.65] text-[var(--text-muted)] font-light">
                 {assoc?.vision ||
                   'A united, transparent, and service driven student body known for character, innovation, and compassionate impact in Nigeria and beyond.'}
               </p>
