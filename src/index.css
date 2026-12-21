@@ -22,8 +22,6 @@
   --accent-soft: rgba(15, 82, 186, 0.10);
   --gold: #7c5b10;
   --gold-soft: rgba(227, 184, 62, 0.20);
-  --heading-gold: #9c6e0a;
-  --heading-gold-shadow: 0 2px 10px rgba(3, 22, 59, 0.16), 0 1px 2px rgba(124, 91, 16, 0.22);
   --halo-border: rgba(212, 160, 44, 0.48);
   --halo-glow: 0 0 42px rgba(15, 82, 186, 0.14), inset 0 0 22px rgba(255, 255, 255, 0.85);
   --shadow-card: 0 10px 30px rgba(3, 22, 59, 0.07);
@@ -54,8 +52,6 @@
   --accent-soft: rgba(95, 165, 255, 0.16);
   --gold: #e3b83e;
   --gold-soft: rgba(227, 184, 62, 0.18);
-  --heading-gold: #f0c44d;
-  --heading-gold-shadow: 0 3px 16px rgba(0, 8, 28, 0.72), 0 1px 4px rgba(0, 0, 0, 0.5);
   --halo-border: #f8fafc;
   --halo-glow: 0 0 36px rgba(95, 165, 255, 0.42), inset 0 0 20px rgba(248, 250, 252, 0.24);
   --shadow-card: 0 12px 36px rgba(3, 22, 59, 0.48);
@@ -86,8 +82,6 @@
     --accent-soft: rgba(11, 77, 184, 0.12);
     --gold: #8a5e08;
     --gold-soft: rgba(212, 160, 44, 0.18);
-    --heading-gold: #8c5f06;
-    --heading-gold-shadow: 0 1px 0 rgba(255, 255, 255, 0.92), 0 3px 10px rgba(4, 24, 60, 0.12);
     --shadow-card: 0 6px 20px rgba(4, 24, 60, 0.08);
     --shadow-card-hover: 0 10px 26px rgba(4, 24, 60, 0.12);
     --shadow-header: 0 4px 16px rgba(4, 24, 60, 0.07);
@@ -184,12 +178,6 @@
 
 .font-sans-ui {
   font-family: 'Inter', sans-serif;
-}
-
-h1 {
-  color: var(--heading-gold);
-  font-weight: 700;
-  text-shadow: var(--heading-gold-shadow);
 }
 
 /* Persistent architectural vertical hairline grid */
