@@ -6,13 +6,19 @@ import multer from 'multer';
 import { db, UPLOADS_DIR } from './db.ts';
 import { seedDatabase } from './seed.ts';
 import {
+  type AdminDirectoryEntry,
+  type AdminRole,
   createSignedStorageUpload,
+  createSupabaseAdminUser,
   deleteFileFromSupabase,
+  deleteSupabaseAdminUser,
   getSupabaseAdmin,
   isSafeMediaUrl,
   isSupabaseConfigured,
+  listSupabaseAdmins,
   sanitizeDbError,
   signInWithSupabase,
+  updateSupabaseAdminUser,
   uploadFileToSupabase,
   verifySupabaseAdminToken,
 } from './supabase.ts';
@@ -148,9 +154,9 @@ function localAuthNeedsSetup(): boolean {
 }
 
 // Local HMAC session tokens (used only when Supabase env vars are not configured yet)
-function createLocalToken(email: string): string {
+function createLocalToken(email: string, role: AdminRole = 'super_admin'): string {
   const payload = Buffer.from(
-    JSON.stringify({ email, role: 'admin', exp: Date.now() + 1000 * 60 * 60 * 24 })
+    JSON.stringify({ email, role, exp: Date.now() + 1000 * 60 * 60 * 24 })
   ).toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
   return `${payload}.${sig}`;
@@ -224,7 +230,28 @@ function clearSessionCookie(res: Response) {
   );
 }
 
-async function resolveAdminUser(req: Request): Promise<{ email: string } | null> {
+interface ResolvedAdmin {
+  email: string;
+  role: AdminRole;
+  isMainAdmin: boolean;
+}
+
+function getLocalPrimaryAdminEmail(): string {
+  const envPassword = process.env.ADMIN_PASSWORD?.trim();
+  if (envPassword) return LOCAL_ADMIN_EMAIL.toLowerCase();
+  return (getLocalSetting('local_admin_email') || LOCAL_ADMIN_EMAIL).toLowerCase();
+}
+
+function resolveLocalAdminRole(email: string): AdminRole | null {
+  const lower = email.trim().toLowerCase();
+  if (lower === getLocalPrimaryAdminEmail()) return 'super_admin';
+  const row = db
+    .prepare('SELECT role FROM admin_accounts WHERE LOWER(email) = ?')
+    .get(lower) as { role: AdminRole } | undefined;
+  return row ? row.role : null;
+}
+
+async function resolveAdminUser(req: Request): Promise<ResolvedAdmin | null> {
   const { token, fromCookie } = extractToken(req);
   if (!token) return null;
 
@@ -235,10 +262,15 @@ async function resolveAdminUser(req: Request): Promise<{ email: string } | null>
 
   if (isSupabaseConfigured()) {
     const user = await verifySupabaseAdminToken(token);
-    return user ? { email: user.email } : null;
+    return user
+      ? { email: user.email, role: user.role, isMainAdmin: user.isMainAdmin }
+      : null;
   }
   const local = verifyLocalToken(token);
-  return local ? { email: local.email } : null;
+  if (!local) return null;
+  const freshRole = resolveLocalAdminRole(local.email);
+  if (!freshRole) return null;
+  return { email: local.email, role: freshRole, isMainAdmin: freshRole === 'super_admin' };
 }
 
 async function requireAdmin(req: Request, res: Response, next: NextFunction) {
@@ -248,10 +280,100 @@ async function requireAdmin(req: Request, res: Response, next: NextFunction) {
       res.status(401).json({ error: 'Admin authentication required.' });
       return;
     }
+    res.locals.adminUser = user;
     next();
   } catch {
     res.status(401).json({ error: 'Admin authentication required.' });
   }
+}
+
+async function requireMainAdmin(req: Request, res: Response, next: NextFunction) {
+  try {
+    const user = await resolveAdminUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Admin authentication required.' });
+      return;
+    }
+    if (!user.isMainAdmin) {
+      res.status(403).json({ error: 'Only the main admin can manage administrator accounts.' });
+      return;
+    }
+    res.locals.adminUser = user;
+    next();
+  } catch {
+    res.status(401).json({ error: 'Admin authentication required.' });
+  }
+}
+
+const COMPLAINT_FORM_SETTING_KEY = 'complaints_google_form_url';
+
+function parseGoogleFormUrl(raw: unknown): { valid: boolean; url: string; embedUrl: string } {
+  if (typeof raw !== 'string') return { valid: false, url: '', embedUrl: '' };
+  const trimmed = raw.trim();
+  if (!trimmed) return { valid: true, url: '', embedUrl: '' };
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') {
+      return { valid: false, url: '', embedUrl: '' };
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'forms.gle' && parsed.pathname.length > 1) {
+      return { valid: true, url: parsed.toString(), embedUrl: '' };
+    }
+    if (host === 'docs.google.com' && parsed.pathname.startsWith('/forms/')) {
+      const cleanUrl = parsed.toString();
+      const embed = new URL(cleanUrl);
+      embed.searchParams.set('embedded', 'true');
+      return { valid: true, url: cleanUrl, embedUrl: embed.toString() };
+    }
+    return { valid: false, url: '', embedUrl: '' };
+  } catch {
+    return { valid: false, url: '', embedUrl: '' };
+  }
+}
+
+async function readComplaintFormConfig(): Promise<{
+  url: string;
+  embedUrl: string;
+  configured: boolean;
+  storage: 'database' | 'env' | 'none';
+}> {
+  const envUrl = (process.env.COMPLAINT_GOOGLE_FORM_URL || '').trim();
+
+  if (isSupabaseConfigured()) {
+    try {
+      const { data, error } = await getSupabaseAdmin()
+        .from('app_settings')
+        .select('value')
+        .eq('key', COMPLAINT_FORM_SETTING_KEY)
+        .maybeSingle();
+      if (!error && data?.value) {
+        const parsed = parseGoogleFormUrl(data.value);
+        if (parsed.valid && parsed.url) {
+          return { url: parsed.url, embedUrl: parsed.embedUrl, configured: true, storage: 'database' };
+        }
+      }
+    } catch {
+      // app_settings table may not be created yet in Supabase; fall back to env var
+    }
+  } else {
+    const saved = getLocalSetting(COMPLAINT_FORM_SETTING_KEY);
+    if (saved) {
+      const parsed = parseGoogleFormUrl(saved);
+      if (parsed.valid && parsed.url) {
+        return { url: parsed.url, embedUrl: parsed.embedUrl, configured: true, storage: 'database' };
+      }
+    }
+  }
+
+  if (envUrl) {
+    const parsed = parseGoogleFormUrl(envUrl);
+    if (parsed.valid && parsed.url) {
+      return { url: parsed.url, embedUrl: parsed.embedUrl, configured: true, storage: 'env' };
+    }
+  }
+
+  return { url: '', embedUrl: '', configured: false, storage: 'none' };
 }
 
 // Health check
@@ -329,9 +451,16 @@ app.post('/api/auth/setup', (req, res) => {
   const cleanEmail = email.trim().toLowerCase();
   setLocalSetting('local_admin_email', cleanEmail);
   setLocalSetting('local_admin_password_hash', hashPasswordScrypt(password));
-  const token = createLocalToken(cleanEmail);
+  const token = createLocalToken(cleanEmail, 'super_admin');
   setSessionCookie(res, token, 86400);
-  res.json({ authenticated: true, email: cleanEmail, token, authProvider: 'local' });
+  res.json({
+    authenticated: true,
+    email: cleanEmail,
+    role: 'super_admin',
+    isMainAdmin: true,
+    token,
+    authProvider: 'local',
+  });
 });
 
 app.post('/api/auth/login', async (req, res) => {
@@ -351,6 +480,8 @@ app.post('/api/auth/login', async (req, res) => {
     res.json({
       authenticated: true,
       email: result.user.email,
+      role: result.role,
+      isMainAdmin: result.isMainAdmin,
       token: result.accessToken,
       authProvider: 'supabase',
     });
@@ -363,33 +494,70 @@ app.post('/api/auth/login', async (req, res) => {
 
   if (envPassword) {
     const envEmail = LOCAL_ADMIN_EMAIL.toLowerCase();
-    const emailMatches = submittedEmail === envEmail;
     const pwBuf = Buffer.from(password);
     const envBuf = Buffer.from(envPassword);
     const passwordMatches = pwBuf.length === envBuf.length && crypto.timingSafeEqual(pwBuf, envBuf);
-    if (!emailMatches || !passwordMatches) {
-      res.status(401).json({ error: 'Invalid admin email or password.' });
+    if (submittedEmail === envEmail && passwordMatches) {
+      const token = createLocalToken(LOCAL_ADMIN_EMAIL, 'super_admin');
+      setSessionCookie(res, token, 86400);
+      res.json({
+        authenticated: true,
+        email: LOCAL_ADMIN_EMAIL,
+        role: 'super_admin',
+        isMainAdmin: true,
+        token,
+        authProvider: 'local',
+      });
       return;
     }
-    const token = createLocalToken(LOCAL_ADMIN_EMAIL);
+  } else {
+    const storedHash = getLocalSetting('local_admin_password_hash');
+    const storedEmail = (getLocalSetting('local_admin_email') || LOCAL_ADMIN_EMAIL).toLowerCase();
+    if (storedHash && submittedEmail === storedEmail && verifyPasswordScrypt(password, storedHash)) {
+      const token = createLocalToken(storedEmail, 'super_admin');
+      setSessionCookie(res, token, 86400);
+      res.json({
+        authenticated: true,
+        email: storedEmail,
+        role: 'super_admin',
+        isMainAdmin: true,
+        token,
+        authProvider: 'local',
+      });
+      return;
+    }
+  }
+
+  // Check additional locally managed admin accounts
+  const extraAdmin = db
+    .prepare('SELECT id, email, role, password_hash FROM admin_accounts WHERE LOWER(email) = ?')
+    .get(submittedEmail) as
+    | { id: number; email: string; role: AdminRole; password_hash: string }
+    | undefined;
+
+  if (extraAdmin && verifyPasswordScrypt(password, extraAdmin.password_hash)) {
+    db.prepare("UPDATE admin_accounts SET last_sign_in_at = datetime('now') WHERE id = ?").run(
+      extraAdmin.id
+    );
+    const token = createLocalToken(extraAdmin.email, extraAdmin.role);
     setSessionCookie(res, token, 86400);
-    res.json({ authenticated: true, email: LOCAL_ADMIN_EMAIL, token, authProvider: 'local' });
+    res.json({
+      authenticated: true,
+      email: extraAdmin.email,
+      role: extraAdmin.role,
+      isMainAdmin: extraAdmin.role === 'super_admin',
+      token,
+      authProvider: 'local',
+    });
     return;
   }
 
-  const storedHash = getLocalSetting('local_admin_password_hash');
-  const storedEmail = (getLocalSetting('local_admin_email') || LOCAL_ADMIN_EMAIL).toLowerCase();
-  if (!storedHash) {
+  if (!envPassword && !getLocalSetting('local_admin_password_hash')) {
     res.status(403).json({ error: 'Admin password has not been configured yet.' });
     return;
   }
-  if (submittedEmail !== storedEmail || !verifyPasswordScrypt(password, storedHash)) {
-    res.status(401).json({ error: 'Invalid admin email or password.' });
-    return;
-  }
-  const token = createLocalToken(storedEmail);
-  setSessionCookie(res, token, 86400);
-  res.json({ authenticated: true, email: storedEmail, token, authProvider: 'local' });
+
+  res.status(401).json({ error: 'Invalid admin email or password.' });
 });
 
 app.post('/api/auth/logout', (_req, res) => {
@@ -405,7 +573,302 @@ app.get('/api/auth/me', async (req, res) => {
     res.json({ authenticated: false, authProvider, needsSetup });
     return;
   }
-  res.json({ authenticated: true, email: user.email, authProvider, needsSetup: false });
+  res.json({
+    authenticated: true,
+    email: user.email,
+    role: user.role,
+    isMainAdmin: user.isMainAdmin,
+    authProvider,
+    needsSetup: false,
+  });
+});
+
+// ============================================================================
+// Admin Accounts Management (Main Admin Only)
+// ============================================================================
+function listLocalAdmins(currentEmail: string): AdminDirectoryEntry[] {
+  const primaryEmail = getLocalPrimaryAdminEmail();
+  const currentLower = currentEmail.trim().toLowerCase();
+  const entries: AdminDirectoryEntry[] = [
+    {
+      id: 'primary',
+      email: primaryEmail,
+      full_name: 'Main Administrator',
+      role: 'super_admin',
+      notify_complaints: getLocalSetting('local_primary_notify_complaints') !== '0',
+      created_at: '',
+      last_sign_in_at: '',
+      is_primary: true,
+      is_current: primaryEmail === currentLower,
+    },
+  ];
+  const rows = db
+    .prepare(
+      'SELECT id, email, full_name, role, notify_complaints, created_at, last_sign_in_at FROM admin_accounts ORDER BY id ASC'
+    )
+    .all() as Array<{
+    id: number;
+    email: string;
+    full_name: string;
+    role: AdminRole;
+    notify_complaints: number;
+    created_at: string;
+    last_sign_in_at: string;
+  }>;
+  for (const row of rows) {
+    if (row.email.trim().toLowerCase() === primaryEmail) continue;
+    entries.push({
+      id: String(row.id),
+      email: row.email,
+      full_name: row.full_name || '',
+      role: row.role,
+      notify_complaints: row.notify_complaints === 1,
+      created_at: row.created_at || '',
+      last_sign_in_at: row.last_sign_in_at || '',
+      is_primary: false,
+      is_current: row.email.trim().toLowerCase() === currentLower,
+    });
+  }
+  return entries;
+}
+
+app.get('/api/admins', requireMainAdmin, async (_req, res, next) => {
+  try {
+    const adminUser = res.locals.adminUser as ResolvedAdmin;
+    const admins = isSupabaseConfigured()
+      ? await listSupabaseAdmins(adminUser.email)
+      : listLocalAdmins(adminUser.email);
+    res.json({ admins });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/api/admins', requireMainAdmin, async (req, res, _next) => {
+  try {
+    const adminUser = res.locals.adminUser as ResolvedAdmin;
+    const {
+      email,
+      full_name = '',
+      password = '',
+      role = 'admin',
+      notify_complaints = true,
+    } = req.body ?? {};
+
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    const cleanRole: AdminRole = role === 'super_admin' ? 'super_admin' : 'admin';
+    const cleanName = String(full_name || '').trim().slice(0, 120);
+    const cleanPassword = String(password || '');
+    const notify = notify_complaints !== false && notify_complaints !== '0' && notify_complaints !== 0;
+
+    if (cleanPassword && cleanPassword.length < 8) {
+      res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+      return;
+    }
+
+    if (isSupabaseConfigured()) {
+      const result = await createSupabaseAdminUser({
+        email: cleanEmail,
+        full_name: cleanName,
+        password: cleanPassword || undefined,
+        role: cleanRole,
+        notify_complaints: notify,
+        invitedBy: adminUser.email,
+      });
+      res.status(201).json(result);
+      return;
+    }
+
+    if (!cleanPassword) {
+      res.status(400).json({ error: 'An initial password (8+ characters) is required.' });
+      return;
+    }
+    if (cleanEmail === getLocalPrimaryAdminEmail()) {
+      res.status(409).json({ error: 'That email is already registered as the primary admin.' });
+      return;
+    }
+    const existing = db
+      .prepare('SELECT id FROM admin_accounts WHERE LOWER(email) = ?')
+      .get(cleanEmail);
+    if (existing) {
+      res.status(409).json({ error: 'An admin account with this email already exists.' });
+      return;
+    }
+    const info = db
+      .prepare(
+        'INSERT INTO admin_accounts (email, full_name, role, password_hash, notify_complaints) VALUES (?, ?, ?, ?, ?)'
+      )
+      .run(cleanEmail, cleanName, cleanRole, hashPasswordScrypt(cleanPassword), notify ? 1 : 0);
+    const created = db
+      .prepare(
+        'SELECT id, email, full_name, role, notify_complaints, created_at, last_sign_in_at FROM admin_accounts WHERE id = ?'
+      )
+      .get(info.lastInsertRowid) as {
+      id: number;
+      email: string;
+      full_name: string;
+      role: AdminRole;
+      notify_complaints: number;
+      created_at: string;
+      last_sign_in_at: string;
+    };
+    res.status(201).json({
+      invited: false,
+      admin: {
+        id: String(created.id),
+        email: created.email,
+        full_name: created.full_name,
+        role: created.role,
+        notify_complaints: created.notify_complaints === 1,
+        created_at: created.created_at,
+        last_sign_in_at: created.last_sign_in_at,
+        is_primary: false,
+        is_current: false,
+      },
+    });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to add admin.' });
+  }
+});
+
+app.patch('/api/admins/:id', requireMainAdmin, async (req, res) => {
+  try {
+    const adminUser = res.locals.adminUser as ResolvedAdmin;
+    const id = String(req.params.id || '').trim();
+    const { full_name, role, notify_complaints, password } = req.body ?? {};
+
+    if (password !== undefined && String(password) !== '' && String(password).length < 8) {
+      res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+      return;
+    }
+    const parsedRole: AdminRole | undefined =
+      role === undefined ? undefined : role === 'super_admin' ? 'super_admin' : 'admin';
+    const parsedNotify =
+      notify_complaints === undefined
+        ? undefined
+        : notify_complaints !== false && notify_complaints !== '0' && notify_complaints !== 0;
+
+    if (isSupabaseConfigured()) {
+      const updated = await updateSupabaseAdminUser(id, adminUser.email, {
+        full_name: full_name !== undefined ? String(full_name).trim().slice(0, 120) : undefined,
+        role: parsedRole,
+        notify_complaints: parsedNotify,
+        password: password ? String(password) : undefined,
+      });
+      res.json(updated);
+      return;
+    }
+
+    if (id === 'primary') {
+      if (parsedRole === 'admin') {
+        res.status(400).json({ error: 'The primary main admin cannot be demoted.' });
+        return;
+      }
+      if (parsedNotify !== undefined) {
+        setLocalSetting('local_primary_notify_complaints', parsedNotify ? '1' : '0');
+      }
+      res.json(listLocalAdmins(adminUser.email)[0]);
+      return;
+    }
+
+    const numId = Number(id);
+    const existing = db
+      .prepare('SELECT id, email, full_name, role, notify_complaints FROM admin_accounts WHERE id = ?')
+      .get(numId) as
+      | { id: number; email: string; full_name: string; role: AdminRole; notify_complaints: number }
+      | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Admin account not found.' });
+      return;
+    }
+    if (
+      parsedRole === 'admin' &&
+      existing.email.trim().toLowerCase() === adminUser.email.trim().toLowerCase()
+    ) {
+      res.status(400).json({ error: 'You cannot demote your own currently signed-in account.' });
+      return;
+    }
+
+    const nextName =
+      full_name !== undefined ? String(full_name).trim().slice(0, 120) : existing.full_name;
+    const nextRole = parsedRole ?? existing.role;
+    const nextNotify = parsedNotify !== undefined ? (parsedNotify ? 1 : 0) : existing.notify_complaints;
+
+    if (password && String(password).length >= 8) {
+      db.prepare(
+        'UPDATE admin_accounts SET full_name = ?, role = ?, notify_complaints = ?, password_hash = ? WHERE id = ?'
+      ).run(nextName, nextRole, nextNotify, hashPasswordScrypt(String(password)), numId);
+    } else {
+      db.prepare(
+        'UPDATE admin_accounts SET full_name = ?, role = ?, notify_complaints = ? WHERE id = ?'
+      ).run(nextName, nextRole, nextNotify, numId);
+    }
+
+    const updated = db
+      .prepare(
+        'SELECT id, email, full_name, role, notify_complaints, created_at, last_sign_in_at FROM admin_accounts WHERE id = ?'
+      )
+      .get(numId) as {
+      id: number;
+      email: string;
+      full_name: string;
+      role: AdminRole;
+      notify_complaints: number;
+      created_at: string;
+      last_sign_in_at: string;
+    };
+    res.json({
+      id: String(updated.id),
+      email: updated.email,
+      full_name: updated.full_name,
+      role: updated.role,
+      notify_complaints: updated.notify_complaints === 1,
+      created_at: updated.created_at,
+      last_sign_in_at: updated.last_sign_in_at,
+      is_primary: false,
+      is_current: updated.email.trim().toLowerCase() === adminUser.email.trim().toLowerCase(),
+    });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to update admin.' });
+  }
+});
+
+app.delete('/api/admins/:id', requireMainAdmin, async (req, res) => {
+  try {
+    const adminUser = res.locals.adminUser as ResolvedAdmin;
+    const id = String(req.params.id || '').trim();
+
+    if (isSupabaseConfigured()) {
+      await deleteSupabaseAdminUser(id, adminUser.email);
+      res.json({ deleted: true });
+      return;
+    }
+
+    if (id === 'primary') {
+      res.status(400).json({ error: 'The primary main admin account cannot be removed.' });
+      return;
+    }
+    const numId = Number(id);
+    const existing = db
+      .prepare('SELECT id, email FROM admin_accounts WHERE id = ?')
+      .get(numId) as { id: number; email: string } | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Admin account not found.' });
+      return;
+    }
+    if (existing.email.trim().toLowerCase() === adminUser.email.trim().toLowerCase()) {
+      res.status(400).json({ error: 'You cannot remove your own currently signed-in account.' });
+      return;
+    }
+    db.prepare('DELETE FROM admin_accounts WHERE id = ?').run(numId);
+    res.json({ deleted: true });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to remove admin.' });
+  }
 });
 
 // ============================================================================
@@ -683,7 +1146,7 @@ app.put('/api/executives/:id', requireAdmin, upload.single('photo'), async (req,
         ? await storeUploadedFile(req.file, 'executives')
         : String(b.photo_url ?? existing.photo_url);
 
-      if (req.file && existing.photo_url) {
+      if (existing.photo_url && existing.photo_url !== photoUrl) {
         await removeStoredFile(String(existing.photo_url));
       }
 
@@ -719,7 +1182,7 @@ app.put('/api/executives/:id', requireAdmin, upload.single('photo'), async (req,
     const photoUrl = req.file
       ? await storeUploadedFile(req.file, 'executives')
       : String(b.photo_url ?? existing.photo_url);
-    if (req.file && existing.photo_url) {
+    if (existing.photo_url && existing.photo_url !== photoUrl) {
       await removeStoredFile(String(existing.photo_url));
     }
 
@@ -1173,6 +1636,113 @@ app.patch('/api/memos/:id', requireAdmin, async (req, res, next) => {
   }
 });
 
+app.put('/api/memos/:id', requireAdmin, upload.single('file'), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      res.status(400).json({ error: 'Invalid memo ID.' });
+      return;
+    }
+    const b = req.body ?? {};
+    const rawFileUrl = b.file_url !== undefined ? String(b.file_url).trim() : undefined;
+    if (!req.file && rawFileUrl !== undefined && rawFileUrl !== '' && !isSafeMediaUrl(rawFileUrl)) {
+      res.status(400).json({ error: 'Invalid memo file URL.' });
+      return;
+    }
+
+    const resolveMemoFile = async (existing: Record<string, unknown>) => {
+      const oldUrl = String(existing.file_url || '');
+      if (req.file) {
+        const nextUrl = await storeUploadedFile(req.file, 'memos');
+        const nextName = req.file.originalname;
+        const nextType = detectFileType(nextName);
+        if (oldUrl && oldUrl !== nextUrl) await removeStoredFile(oldUrl);
+        return { file_url: nextUrl, file_name: nextName, file_type: nextType };
+      }
+      if (rawFileUrl !== undefined) {
+        if (oldUrl && oldUrl !== rawFileUrl) await removeStoredFile(oldUrl);
+        const nextName = b.file_name !== undefined ? String(b.file_name).trim() : String(existing.file_name || '');
+        const nextType = rawFileUrl ? detectFileType(nextName || rawFileUrl.split('?')[0]) : 'none';
+        return { file_url: rawFileUrl, file_name: nextName, file_type: nextType };
+      }
+      return {
+        file_url: oldUrl,
+        file_name: String(existing.file_name || ''),
+        file_type: String(existing.file_type || 'none'),
+      };
+    };
+
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      const { data: existing, error: readErr } = await sb.from('memos').select('*').eq('id', id).maybeSingle();
+      if (readErr) throw sanitizeDbError('read memo', readErr);
+      if (!existing) {
+        res.status(404).json({ error: 'Memo not found.' });
+        return;
+      }
+      const fileFields = await resolveMemoFile(existing);
+      const pinnedFlag =
+        b.is_pinned !== undefined
+          ? b.is_pinned === '1' || b.is_pinned === 'true' || b.is_pinned === true || b.is_pinned === 1
+            ? 1
+            : 0
+          : Number(existing.is_pinned);
+      const { data: updated, error } = await sb
+        .from('memos')
+        .update({
+          title: b.title !== undefined ? String(b.title).trim() : existing.title,
+          category: b.category ?? existing.category,
+          reference_code: b.reference_code ?? existing.reference_code,
+          issued_by: b.issued_by ?? existing.issued_by,
+          summary: b.summary ?? existing.summary,
+          published_date: b.published_date ?? existing.published_date,
+          is_pinned: pinnedFlag,
+          ...fileFields,
+        })
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (error) throw sanitizeDbError('update memo', error);
+      res.json(updated);
+      return;
+    }
+
+    const existing = db.prepare('SELECT * FROM memos WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Memo not found.' });
+      return;
+    }
+    const fileFields = await resolveMemoFile(existing);
+    const pinnedFlag =
+      b.is_pinned !== undefined
+        ? b.is_pinned === '1' || b.is_pinned === 'true' || b.is_pinned === true || b.is_pinned === 1
+          ? 1
+          : 0
+        : Number(existing.is_pinned);
+    db.prepare(`
+      UPDATE memos SET
+        title = ?, category = ?, reference_code = ?, issued_by = ?, summary = ?,
+        published_date = ?, is_pinned = ?, file_url = ?, file_name = ?, file_type = ?
+      WHERE id = ?
+    `).run(
+      String(b.title !== undefined ? b.title : existing.title ?? '').trim(),
+      String(b.category ?? existing.category ?? ''),
+      String(b.reference_code ?? existing.reference_code ?? ''),
+      String(b.issued_by ?? existing.issued_by ?? ''),
+      String(b.summary ?? existing.summary ?? ''),
+      String(b.published_date ?? existing.published_date ?? ''),
+      pinnedFlag,
+      fileFields.file_url,
+      fileFields.file_name,
+      fileFields.file_type,
+      id
+    );
+    res.json(db.prepare('SELECT * FROM memos WHERE id = ?').get(id));
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.delete('/api/memos/:id', requireAdmin, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
@@ -1328,6 +1898,107 @@ app.post('/api/events', requireAdmin, upload.single('banner'), async (req, res, 
       record.is_featured
     );
     res.status(201).json(db.prepare('SELECT * FROM events WHERE id = ?').get(result.lastInsertRowid));
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.put('/api/events/:id', requireAdmin, upload.single('banner'), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      res.status(400).json({ error: 'Invalid event ID.' });
+      return;
+    }
+    const b = req.body ?? {};
+    const rawBannerUrl = b.banner_url !== undefined ? String(b.banner_url).trim() : undefined;
+    if (!req.file && rawBannerUrl !== undefined && rawBannerUrl !== '' && !isSafeMediaUrl(rawBannerUrl)) {
+      res.status(400).json({ error: 'Invalid banner URL.' });
+      return;
+    }
+
+    const resolveBanner = async (existing: Record<string, unknown>) => {
+      const oldUrl = String(existing.banner_url || '');
+      if (req.file) {
+        const nextUrl = await storeUploadedFile(req.file, 'events');
+        if (oldUrl && oldUrl !== nextUrl) await removeStoredFile(oldUrl);
+        return nextUrl;
+      }
+      if (rawBannerUrl !== undefined) {
+        if (oldUrl && oldUrl !== rawBannerUrl) await removeStoredFile(oldUrl);
+        return rawBannerUrl;
+      }
+      return oldUrl;
+    };
+
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      const { data: existing, error: readErr } = await sb.from('events').select('*').eq('id', id).maybeSingle();
+      if (readErr) throw sanitizeDbError('read event', readErr);
+      if (!existing) {
+        res.status(404).json({ error: 'Event not found.' });
+        return;
+      }
+      const bannerUrl = await resolveBanner(existing);
+      const featuredFlag =
+        b.is_featured !== undefined
+          ? b.is_featured === '1' || b.is_featured === 'true' || b.is_featured === true || b.is_featured === 1
+            ? 1
+            : 0
+          : Number(existing.is_featured);
+      const { data: updated, error } = await sb
+        .from('events')
+        .update({
+          title: b.title !== undefined ? String(b.title).trim() : existing.title,
+          category: b.category ?? existing.category,
+          event_date: b.event_date ?? existing.event_date,
+          start_time: b.start_time ?? existing.start_time,
+          end_time: b.end_time ?? existing.end_time,
+          venue: b.venue ?? existing.venue,
+          organizer: b.organizer ?? existing.organizer,
+          description: b.description ?? existing.description,
+          banner_url: bannerUrl,
+          is_featured: featuredFlag,
+        })
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (error) throw sanitizeDbError('update event', error);
+      res.json(updated);
+      return;
+    }
+
+    const existing = db.prepare('SELECT * FROM events WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Event not found.' });
+      return;
+    }
+    const bannerUrl = await resolveBanner(existing);
+    const featuredFlag =
+      b.is_featured !== undefined
+        ? b.is_featured === '1' || b.is_featured === 'true' || b.is_featured === true || b.is_featured === 1
+          ? 1
+          : 0
+        : Number(existing.is_featured);
+    db.prepare(`
+      UPDATE events SET
+        title = ?, category = ?, event_date = ?, start_time = ?, end_time = ?,
+        venue = ?, organizer = ?, description = ?, banner_url = ?, is_featured = ?
+      WHERE id = ?
+    `).run(
+      String(b.title !== undefined ? b.title : existing.title ?? '').trim(),
+      String(b.category ?? existing.category ?? ''),
+      String(b.event_date ?? existing.event_date ?? ''),
+      String(b.start_time ?? existing.start_time ?? ''),
+      String(b.end_time ?? existing.end_time ?? ''),
+      String(b.venue ?? existing.venue ?? ''),
+      String(b.organizer ?? existing.organizer ?? ''),
+      String(b.description ?? existing.description ?? ''),
+      bannerUrl,
+      featuredFlag,
+      id
+    );
+    res.json(db.prepare('SELECT * FROM events WHERE id = ?').get(id));
   } catch (err) {
     next(err);
   }
@@ -1517,6 +2188,61 @@ app.post('/api/complaints', uploadComplaint.single('attachment'), async (req, re
       record.attachment_url
     );
     res.status(201).json(db.prepare('SELECT * FROM complaints WHERE id = ?').get(result.lastInsertRowid));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Public read & admin update for the official Google Form complaints link
+app.get('/api/complaints/form-url', async (_req, res, next) => {
+  try {
+    res.json(await readComplaintFormConfig());
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.put('/api/complaints/form-url', requireAdmin, async (req, res, next) => {
+  try {
+    const rawUrl = String(req.body?.url ?? '').trim();
+    const parsed = parseGoogleFormUrl(rawUrl);
+    if (!parsed.valid) {
+      res.status(400).json({
+        error: 'Please enter a valid Google Form HTTPS link (docs.google.com/forms/... or forms.gle/...).',
+      });
+      return;
+    }
+
+    if (isSupabaseConfigured()) {
+      const { error } = await getSupabaseAdmin()
+        .from('app_settings')
+        .upsert(
+          { key: COMPLAINT_FORM_SETTING_KEY, value: parsed.url },
+          { onConflict: 'key' }
+        );
+      if (error) {
+        res.status(400).json({
+          error:
+            'To save the Google Form link from the Admin Console, run the app_settings table SQL from supabase/schema.sql once in Supabase — or set COMPLAINT_GOOGLE_FORM_URL in your server environment settings.',
+        });
+        return;
+      }
+      res.json({
+        url: parsed.url,
+        embedUrl: parsed.embedUrl,
+        configured: Boolean(parsed.url),
+        storage: 'database',
+      });
+      return;
+    }
+
+    setLocalSetting(COMPLAINT_FORM_SETTING_KEY, parsed.url);
+    res.json({
+      url: parsed.url,
+      embedUrl: parsed.embedUrl,
+      configured: Boolean(parsed.url),
+      storage: 'database',
+    });
   } catch (err) {
     next(err);
   }
@@ -1723,6 +2449,70 @@ app.post('/api/landmarks', requireAdmin, async (req, res, next) => {
   }
 });
 
+app.put('/api/landmarks/:id', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      res.status(400).json({ error: 'Invalid landmark ID.' });
+      return;
+    }
+    const b = req.body ?? {};
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      const { data: existing, error: readErr } = await sb
+        .from('campus_landmarks')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (readErr) throw sanitizeDbError('read landmark', readErr);
+      if (!existing) {
+        res.status(404).json({ error: 'Landmark not found.' });
+        return;
+      }
+      const { data: updated, error } = await sb
+        .from('campus_landmarks')
+        .update({
+          name: b.name !== undefined ? String(b.name).trim() : existing.name,
+          category: b.category ?? existing.category,
+          latitude: b.latitude !== undefined ? Number(b.latitude) : Number(existing.latitude),
+          longitude: b.longitude !== undefined ? Number(b.longitude) : Number(existing.longitude),
+          description: b.description ?? existing.description,
+          hours: b.hours ?? existing.hours,
+        })
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (error) throw sanitizeDbError('update landmark', error);
+      res.json(updated);
+      return;
+    }
+
+    const existing = db.prepare('SELECT * FROM campus_landmarks WHERE id = ?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Landmark not found.' });
+      return;
+    }
+    db.prepare(`
+      UPDATE campus_landmarks SET
+        name = ?, category = ?, latitude = ?, longitude = ?, description = ?, hours = ?
+      WHERE id = ?
+    `).run(
+      String(b.name !== undefined ? b.name : existing.name ?? '').trim(),
+      String(b.category ?? existing.category ?? ''),
+      b.latitude !== undefined ? Number(b.latitude) : Number(existing.latitude),
+      b.longitude !== undefined ? Number(b.longitude) : Number(existing.longitude),
+      String(b.description ?? existing.description ?? ''),
+      String(b.hours ?? existing.hours ?? ''),
+      id
+    );
+    res.json(db.prepare('SELECT * FROM campus_landmarks WHERE id = ?').get(id));
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.delete('/api/landmarks/:id', requireAdmin, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
@@ -1801,16 +2591,17 @@ app.post('/api/gallery', requireAdmin, upload.single('image'), async (req, res, 
       return;
     }
 
+    const cleanCategory = String(category).trim().replace(/\s+/g, ' ') || 'Campus Life';
     const imageUrl = req.file ? await storeUploadedFile(req.file, 'gallery') : rawUrl;
-    if (!title || !imageUrl) {
-      res.status(400).json({ error: 'Photo title and image upload are required.' });
+    if (!imageUrl) {
+      res.status(400).json({ error: 'An image upload is required.' });
       return;
     }
 
     const featuredFlag = is_featured === '1' || is_featured === 'true' || is_featured === true ? 1 : 0;
     const record = {
-      title: String(title).trim(),
-      category: String(category),
+      title: String(title ?? '').trim() || cleanCategory,
+      category: cleanCategory,
       caption: String(caption),
       event_date: String(event_date),
       photographer: String(photographer),
@@ -1843,6 +2634,113 @@ app.post('/api/gallery', requireAdmin, upload.single('image'), async (req, res, 
       record.is_featured
     );
     res.status(201).json(db.prepare('SELECT * FROM gallery_items WHERE id = ?').get(result.lastInsertRowid));
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.put('/api/gallery/:id', requireAdmin, upload.single('image'), async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isFinite(id)) {
+      res.status(400).json({ error: 'Invalid gallery item ID.' });
+      return;
+    }
+    const b = req.body ?? {};
+    const rawImageUrl = b.image_url !== undefined ? String(b.image_url).trim() : undefined;
+    if (!req.file && rawImageUrl !== undefined && rawImageUrl !== '' && !isSafeMediaUrl(rawImageUrl)) {
+      res.status(400).json({ error: 'Invalid image URL.' });
+      return;
+    }
+
+    const resolveImage = async (existing: Record<string, unknown>) => {
+      const oldUrl = String(existing.image_url || '');
+      if (req.file) {
+        const nextUrl = await storeUploadedFile(req.file, 'gallery');
+        if (oldUrl && oldUrl !== nextUrl) await removeStoredFile(oldUrl);
+        return nextUrl;
+      }
+      if (rawImageUrl !== undefined && rawImageUrl !== '') {
+        if (oldUrl && oldUrl !== rawImageUrl) await removeStoredFile(oldUrl);
+        return rawImageUrl;
+      }
+      return oldUrl;
+    };
+
+    if (isSupabaseConfigured()) {
+      const sb = getSupabaseAdmin();
+      const { data: existing, error: readErr } = await sb
+        .from('gallery_items')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+      if (readErr) throw sanitizeDbError('read gallery item', readErr);
+      if (!existing) {
+        res.status(404).json({ error: 'Gallery item not found.' });
+        return;
+      }
+      const imageUrl = await resolveImage(existing);
+      const featuredFlag =
+        b.is_featured !== undefined
+          ? b.is_featured === '1' || b.is_featured === 'true' || b.is_featured === true || b.is_featured === 1
+            ? 1
+            : 0
+          : Number(existing.is_featured);
+      const { data: updated, error } = await sb
+        .from('gallery_items')
+        .update({
+          title: b.title !== undefined ? String(b.title).trim() : existing.title,
+          category:
+            b.category !== undefined
+              ? String(b.category).trim().replace(/\s+/g, ' ') || String(existing.category)
+              : existing.category,
+          caption: b.caption ?? existing.caption,
+          event_date: b.event_date ?? existing.event_date,
+          photographer: b.photographer ?? existing.photographer,
+          image_url: imageUrl,
+          is_featured: featuredFlag,
+        })
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (error) throw sanitizeDbError('update gallery item', error);
+      res.json(updated);
+      return;
+    }
+
+    const existing = db.prepare('SELECT * FROM gallery_items WHERE id = ?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    if (!existing) {
+      res.status(404).json({ error: 'Gallery item not found.' });
+      return;
+    }
+    const imageUrl = await resolveImage(existing);
+    const featuredFlag =
+      b.is_featured !== undefined
+        ? b.is_featured === '1' || b.is_featured === 'true' || b.is_featured === true || b.is_featured === 1
+          ? 1
+          : 0
+        : Number(existing.is_featured);
+    db.prepare(`
+      UPDATE gallery_items SET
+        title = ?, category = ?, caption = ?, event_date = ?, photographer = ?, image_url = ?, is_featured = ?
+      WHERE id = ?
+    `).run(
+      String(b.title !== undefined ? b.title : existing.title ?? '').trim(),
+      String(
+        b.category !== undefined
+          ? String(b.category).trim().replace(/\s+/g, ' ') || existing.category || 'Campus Life'
+          : existing.category ?? 'Campus Life'
+      ),
+      String(b.caption ?? existing.caption ?? ''),
+      String(b.event_date ?? existing.event_date ?? ''),
+      String(b.photographer ?? existing.photographer ?? ''),
+      imageUrl,
+      featuredFlag,
+      id
+    );
+    res.json(db.prepare('SELECT * FROM gallery_items WHERE id = ?').get(id));
   } catch (err) {
     next(err);
   }

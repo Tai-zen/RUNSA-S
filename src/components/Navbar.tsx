@@ -5,6 +5,7 @@ import { ThemeToggle } from './ThemeToggle';
 
 interface NavbarProps {
   isAdmin: boolean;
+  isMainAdmin?: boolean;
   onAdminTab?: (tab: string) => void;
   activeAdminTab?: string;
 }
@@ -20,7 +21,7 @@ const NAV_ITEMS = [
   { to: '/about', label: 'About' },
 ];
 
-export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
+export function Navbar({ isAdmin, isMainAdmin = false, onAdminTab, activeAdminTab }: NavbarProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
@@ -47,6 +48,7 @@ export function Navbar({ isAdmin, onAdminTab, activeAdminTab }: NavbarProps) {
     { id: 'gallery', label: 'Gallery' },
     { id: 'complaints', label: 'Complaints' },
     { id: 'directory', label: 'Directory' },
+    ...(isMainAdmin ? [{ id: 'admins', label: 'Admins' }] : []),
   ];
 
   return (

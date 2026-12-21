@@ -60,36 +60,107 @@ export function getSupabaseAuthClient(): SupabaseClient {
   return cachedAuthClient;
 }
 
-function getAdminEmailAllowlist(): Set<string> {
+export type AdminRole = 'super_admin' | 'admin';
+
+export interface AdminDirectoryEntry {
+  id: string;
+  email: string;
+  full_name: string;
+  role: AdminRole;
+  notify_complaints: boolean;
+  created_at: string;
+  last_sign_in_at: string;
+  is_primary: boolean;
+  is_current: boolean;
+}
+
+function getOrderedAdminEmails(): string[] {
   const raw = [process.env.SUPABASE_ADMIN_EMAILS || '', process.env.ADMIN_EMAIL || ''].join(',');
-  return new Set(
-    raw
-      .split(',')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean)
-  );
+  const seen = new Set<string>();
+  const list: string[] = [];
+  for (const part of raw.split(',')) {
+    const clean = part.trim().toLowerCase();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    list.push(clean);
+  }
+  return list;
+}
+
+function getAdminEmailAllowlist(): Set<string> {
+  return new Set(getOrderedAdminEmails());
+}
+
+export function getPrimaryConfiguredAdminEmail(): string | null {
+  const ordered = getOrderedAdminEmails();
+  return ordered[0] || null;
 }
 
 export function isAllowedSupabaseAdmin(user: User | null | undefined): boolean {
   if (!user || !user.email) return false;
   const role = user.app_metadata?.role;
+  if (role === 'revoked') return false;
   if (role === 'admin' || role === 'super_admin') return true;
 
   const allowlist = getAdminEmailAllowlist();
   if (allowlist.size > 0) {
     return allowlist.has(user.email.trim().toLowerCase());
   }
-  // If no explicit allowlist or app_metadata role is set yet, deny unless explicitly authorized?
-  // Wait: for single-admin RUNSA projects where the user creates their admin account in Supabase Auth,
-  // allowing verified Supabase Auth users only when no allowlist is configured lets login work immediately
-  // after creating the user in Supabase Auth (while warning to configure SUPABASE_ADMIN_EMAILS / role).
   return true;
+}
+
+async function resolveSupabaseUserRole(
+  user: User,
+  allUsers?: User[]
+): Promise<{ role: AdminRole; isPrimary: boolean }> {
+  const emailLower = (user.email || '').trim().toLowerCase();
+  const primaryConfigured = getPrimaryConfiguredAdminEmail();
+
+  if (primaryConfigured && emailLower === primaryConfigured) {
+    return { role: 'super_admin', isPrimary: true };
+  }
+
+  const metaRole = user.app_metadata?.role;
+  if (metaRole === 'super_admin') {
+    return { role: 'super_admin', isPrimary: !primaryConfigured };
+  }
+
+  if (metaRole === 'admin') {
+    return { role: 'admin', isPrimary: false };
+  }
+
+  // When neither allowlist nor explicit super_admin role is set yet,
+  // treat the earliest created allowed user as the main admin.
+  if (!primaryConfigured && allUsers && allUsers.length > 0) {
+    const eligible = allUsers
+      .filter((u) => isAllowedSupabaseAdmin(u))
+      .sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+    const hasExplicitSuper = eligible.some((u) => u.app_metadata?.role === 'super_admin');
+    if (!hasExplicitSuper && eligible[0]?.id === user.id) {
+      return { role: 'super_admin', isPrimary: true };
+    }
+  }
+
+  return { role: 'admin', isPrimary: false };
+}
+
+async function fetchAllSupabaseUsers(): Promise<User[]> {
+  const admin = getSupabaseAdmin();
+  const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+  if (error) {
+    console.error('[Supabase Auth] listUsers failed:', error.message);
+    return [];
+  }
+  return data?.users ?? [];
 }
 
 export async function signInWithSupabase(
   email: string,
   password: string
-): Promise<{ user: User; accessToken: string } | { error: string; status: number }> {
+): Promise<
+  | { user: User; accessToken: string; role: AdminRole; isMainAdmin: boolean }
+  | { error: string; status: number }
+> {
   const authClient = getSupabaseAuthClient();
   const { data, error } = await authClient.auth.signInWithPassword({ email, password });
 
@@ -101,20 +172,254 @@ export async function signInWithSupabase(
     return { error: 'This account does not have RUNSA admin permissions.', status: 403 };
   }
 
-  return { user: data.user, accessToken: data.session.access_token };
+  const allUsers = getPrimaryConfiguredAdminEmail() ? undefined : await fetchAllSupabaseUsers();
+  const { role } = await resolveSupabaseUserRole(data.user, allUsers);
+
+  return {
+    user: data.user,
+    accessToken: data.session.access_token,
+    role,
+    isMainAdmin: role === 'super_admin',
+  };
 }
 
-export async function verifySupabaseAdminToken(token: string | undefined): Promise<{ email: string; id: string } | null> {
+export async function verifySupabaseAdminToken(
+  token: string | undefined
+): Promise<{ email: string; id: string; role: AdminRole; isMainAdmin: boolean } | null> {
   if (!token || !isSupabaseConfigured()) return null;
   try {
     const admin = getSupabaseAdmin();
     const { data, error } = await admin.auth.getUser(token);
     if (error || !data.user || !data.user.email) return null;
     if (!isAllowedSupabaseAdmin(data.user)) return null;
-    return { email: data.user.email, id: data.user.id };
+
+    const allUsers = getPrimaryConfiguredAdminEmail() ? undefined : await fetchAllSupabaseUsers();
+    const { role } = await resolveSupabaseUserRole(data.user, allUsers);
+    return {
+      email: data.user.email,
+      id: data.user.id,
+      role,
+      isMainAdmin: role === 'super_admin',
+    };
   } catch {
     return null;
   }
+}
+
+export async function listSupabaseAdmins(currentEmail: string): Promise<AdminDirectoryEntry[]> {
+  const allUsers = await fetchAllSupabaseUsers();
+  const allowed = allUsers.filter((u) => isAllowedSupabaseAdmin(u));
+  const currentLower = currentEmail.trim().toLowerCase();
+
+  const entries = await Promise.all(
+    allowed.map(async (u) => {
+      const { role, isPrimary } = await resolveSupabaseUserRole(u, allowed);
+      const notify = u.app_metadata?.notify_complaints !== false;
+      const fullName = String(
+        u.app_metadata?.full_name || u.user_metadata?.full_name || ''
+      ).trim();
+      return {
+        id: u.id,
+        email: u.email || '',
+        full_name: fullName,
+        role,
+        notify_complaints: notify,
+        created_at: u.created_at || '',
+        last_sign_in_at: u.last_sign_in_at || '',
+        is_primary: isPrimary,
+        is_current: (u.email || '').trim().toLowerCase() === currentLower,
+      };
+    })
+  );
+
+  return entries.sort((a, b) => {
+    if (a.is_primary !== b.is_primary) return a.is_primary ? -1 : 1;
+    if (a.role !== b.role) return a.role === 'super_admin' ? -1 : 1;
+    return (a.created_at || '').localeCompare(b.created_at || '');
+  });
+}
+
+export async function createSupabaseAdminUser(input: {
+  email: string;
+  full_name: string;
+  password?: string;
+  role: AdminRole;
+  notify_complaints: boolean;
+  invitedBy: string;
+}): Promise<{ admin: AdminDirectoryEntry; invited: boolean }> {
+  const admin = getSupabaseAdmin();
+  const cleanEmail = input.email.trim().toLowerCase();
+  const appMeta = {
+    role: input.role,
+    full_name: input.full_name.trim(),
+    notify_complaints: input.notify_complaints,
+    invited_by: input.invitedBy,
+  };
+
+  if (input.password) {
+    const { data, error } = await admin.auth.admin.createUser({
+      email: cleanEmail,
+      password: input.password,
+      email_confirm: true,
+      app_metadata: appMeta,
+      user_metadata: { full_name: input.full_name.trim() },
+    });
+    if (error || !data.user) {
+      throw new Error(error?.message || 'Unable to create admin account.');
+    }
+    return {
+      invited: false,
+      admin: {
+        id: data.user.id,
+        email: data.user.email || cleanEmail,
+        full_name: input.full_name.trim(),
+        role: input.role,
+        notify_complaints: input.notify_complaints,
+        created_at: data.user.created_at || new Date().toISOString(),
+        last_sign_in_at: '',
+        is_primary: false,
+        is_current: false,
+      },
+    };
+  }
+
+  const { data, error } = await admin.auth.admin.inviteUserByEmail(cleanEmail, {
+    data: { full_name: input.full_name.trim() },
+  });
+  if (error || !data.user) {
+    throw new Error(error?.message || 'Unable to send admin invite email.');
+  }
+  await admin.auth.admin.updateUserById(data.user.id, { app_metadata: appMeta });
+  return {
+    invited: true,
+    admin: {
+      id: data.user.id,
+      email: data.user.email || cleanEmail,
+      full_name: input.full_name.trim(),
+      role: input.role,
+      notify_complaints: input.notify_complaints,
+      created_at: data.user.created_at || new Date().toISOString(),
+      last_sign_in_at: '',
+      is_primary: false,
+      is_current: false,
+    },
+  };
+}
+
+export async function updateSupabaseAdminUser(
+  id: string,
+  currentEmail: string,
+  updates: {
+    full_name?: string;
+    role?: AdminRole;
+    notify_complaints?: boolean;
+    password?: string;
+  }
+): Promise<AdminDirectoryEntry> {
+  const admin = getSupabaseAdmin();
+  const { data: existingData, error: readErr } = await admin.auth.admin.getUserById(id);
+  if (readErr || !existingData?.user) {
+    throw new Error('Admin account not found.');
+  }
+
+  const user = existingData.user;
+  const primaryEmail = getPrimaryConfiguredAdminEmail();
+  const targetEmail = (user.email || '').trim().toLowerCase();
+  const isPrimary = Boolean(primaryEmail && targetEmail === primaryEmail);
+  const isCurrent = targetEmail === currentEmail.trim().toLowerCase();
+
+  if (updates.role === 'admin' && (isPrimary || isCurrent)) {
+    throw new Error('You cannot demote the primary or currently signed-in main admin.');
+  }
+
+  const nextAppMeta = {
+    ...(user.app_metadata || {}),
+    ...(updates.full_name !== undefined ? { full_name: updates.full_name.trim() } : {}),
+    ...(updates.role !== undefined ? { role: updates.role } : {}),
+    ...(updates.notify_complaints !== undefined
+      ? { notify_complaints: updates.notify_complaints }
+      : {}),
+  };
+
+  const payload: {
+    app_metadata: Record<string, unknown>;
+    user_metadata?: Record<string, unknown>;
+    password?: string;
+  } = { app_metadata: nextAppMeta };
+
+  if (updates.full_name !== undefined) {
+    payload.user_metadata = { ...(user.user_metadata || {}), full_name: updates.full_name.trim() };
+  }
+  if (updates.password) {
+    payload.password = updates.password;
+  }
+
+  const { data, error } = await admin.auth.admin.updateUserById(id, payload);
+  if (error || !data.user) {
+    throw new Error(error?.message || 'Unable to update admin account.');
+  }
+
+  const role: AdminRole =
+    data.user.app_metadata?.role === 'super_admin' || isPrimary ? 'super_admin' : 'admin';
+
+  return {
+    id: data.user.id,
+    email: data.user.email || '',
+    full_name: String(data.user.app_metadata?.full_name || '').trim(),
+    role,
+    notify_complaints: data.user.app_metadata?.notify_complaints !== false,
+    created_at: data.user.created_at || '',
+    last_sign_in_at: data.user.last_sign_in_at || '',
+    is_primary: isPrimary,
+    is_current: isCurrent,
+  };
+}
+
+export async function deleteSupabaseAdminUser(id: string, currentEmail: string): Promise<void> {
+  const admin = getSupabaseAdmin();
+  const { data: existingData, error: readErr } = await admin.auth.admin.getUserById(id);
+  if (readErr || !existingData?.user) {
+    throw new Error('Admin account not found.');
+  }
+  const targetEmail = (existingData.user.email || '').trim().toLowerCase();
+  const primaryEmail = getPrimaryConfiguredAdminEmail();
+
+  if (primaryEmail && targetEmail === primaryEmail) {
+    throw new Error('The primary main admin account cannot be removed.');
+  }
+  if (targetEmail === currentEmail.trim().toLowerCase()) {
+    throw new Error('You cannot remove your own currently signed-in admin account.');
+  }
+
+  const { error } = await admin.auth.admin.deleteUser(id);
+  if (error) {
+    throw new Error(error.message || 'Unable to remove admin account.');
+  }
+}
+
+export async function getSupabaseAdminNotificationEmails(): Promise<string[]> {
+  const users = await fetchAllSupabaseUsers();
+  const recipients = new Set<string>();
+  const explicitlyOptedOut = new Set<string>();
+
+  for (const user of users) {
+    if (!user.email) continue;
+    if (!isAllowedSupabaseAdmin(user)) continue;
+    const emailLower = user.email.trim().toLowerCase();
+    if (user.app_metadata?.notify_complaints === false) {
+      explicitlyOptedOut.add(emailLower);
+      continue;
+    }
+    recipients.add(emailLower);
+  }
+
+  for (const envEmail of getOrderedAdminEmails()) {
+    if (!explicitlyOptedOut.has(envEmail)) {
+      recipients.add(envEmail);
+    }
+  }
+
+  return Array.from(recipients);
 }
 
 export function isSafeMediaUrl(raw: unknown): boolean {

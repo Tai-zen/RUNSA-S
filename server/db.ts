@@ -162,6 +162,17 @@ function initLocalDb(): DatabaseSyncType {
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS admin_accounts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT UNIQUE NOT NULL,
+    full_name TEXT NOT NULL DEFAULT '',
+    role TEXT NOT NULL DEFAULT 'admin' CHECK (role IN ('super_admin', 'admin')),
+    password_hash TEXT NOT NULL,
+    notify_complaints INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    last_sign_in_at TEXT NOT NULL DEFAULT ''
+  );
 `);
 
   sqliteInstance = instance;

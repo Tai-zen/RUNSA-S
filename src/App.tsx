@@ -35,20 +35,59 @@ function AppShell() {
   const location = useLocation();
   const { theme } = useTheme();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isMainAdmin, setIsMainAdmin] = useState(false);
   const [adminEmail, setAdminEmail] = useState<string | undefined>(undefined);
   const [adminTab, setAdminTab] = useState<AdminView>('overview');
+  const [focusComplaintCode, setFocusComplaintCode] = useState<string | undefined>(undefined);
 
   const [sceneIndex, setSceneIndex] = useState<number>(3);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const isHome = location.pathname === '/';
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     api
       .me()
       .then((res) => {
         setIsAdmin(res.authenticated);
+        setIsMainAdmin(Boolean(res.isMainAdmin));
         setAdminEmail(res.email);
       })
-      .catch(() => setIsAdmin(false));
+      .catch(() => {
+        setIsAdmin(false);
+        setIsMainAdmin(false);
+      });
   }, []);
+
+  // Read deep-link query params (e.g. /admin?tab=complaints&code=RUNSA261234 from email alerts)
+  useEffect(() => {
+    if (!location.pathname.startsWith('/admin')) return;
+    const params = new URLSearchParams(location.search);
+    const requestedTab = params.get('tab');
+    const code = params.get('code');
+    const allowedTabs = new Set<AdminView>([
+      'overview',
+      'upload-memo',
+      'upload-flyer',
+      'add-event',
+      'gallery',
+      'complaints',
+      'directory',
+      'admins',
+    ]);
+    if (requestedTab && allowedTabs.has(requestedTab as AdminView)) {
+      setAdminTab(requestedTab as AdminView);
+    }
+    if (code) {
+      setFocusComplaintCode(code.trim().toUpperCase());
+    }
+  }, [location.pathname, location.search]);
 
   // Scroll to top & update 3D emblem pose on route navigation
   useEffect(() => {
@@ -68,10 +107,17 @@ function AppShell() {
         theme={theme}
         className="fixed top-20 inset-x-0 bottom-0 z-0 bg-[var(--bg)]"
       />
+      <div
+        aria-hidden="true"
+        className={`mobile-crest-wash ${
+          isHome ? `mobile-crest-wash-home${isScrolled ? ' is-scrolled' : ''}` : 'mobile-crest-wash-inner'
+        }`}
+      />
 
       <div className="relative z-10 min-h-screen flex flex-col">
         <Navbar
           isAdmin={isAdmin}
+          isMainAdmin={isMainAdmin}
           activeAdminTab={adminTab}
           onAdminTab={(tab) => setAdminTab(tab as AdminView)}
         />
@@ -89,6 +135,7 @@ function AppShell() {
             <Route path="/events" element={<EventsPage isAdmin={isAdmin} />} />
             <Route path="/events/:id" element={<EventDetailPage />} />
             <Route path="/gallery" element={<GalleryPage isAdmin={isAdmin} />} />
+            <Route path="/gallery/:topic" element={<GalleryPage isAdmin={isAdmin} />} />
             <Route path="/complaints" element={<ComplaintsPage />} />
             <Route path="/complaints/submitted/:code" element={<ComplaintConfirmationPage />} />
             <Route path="/map" element={<MapPage />} />
@@ -98,11 +145,15 @@ function AppShell() {
                 <div className="bg-[var(--bg)]/92 min-h-[calc(100vh-80px)] transition-colors duration-300">
                   <AdminPage
                     isAdmin={isAdmin}
+                    isMainAdmin={isMainAdmin}
                     adminEmail={adminEmail}
                     activeTab={adminTab}
+                    focusComplaintCode={focusComplaintCode}
+                    onClearFocusComplaint={() => setFocusComplaintCode(undefined)}
                     onTabChange={setAdminTab}
-                    onAuthChange={(auth, email) => {
+                    onAuthChange={(auth, email, mainFlag) => {
                       setIsAdmin(auth);
+                      setIsMainAdmin(Boolean(mainFlag));
                       setAdminEmail(email);
                     }}
                   />

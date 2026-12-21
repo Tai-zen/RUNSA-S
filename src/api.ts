@@ -1,8 +1,10 @@
 import type {
+  AdminAccount,
   AdminStats,
   AssociationInfo,
   CampusLandmark,
   Complaint,
+  ComplaintFormConfig,
   EventItem,
   Executive,
   GalleryItem,
@@ -165,17 +167,22 @@ export const api = {
     request<{
       authenticated: boolean;
       email?: string;
+      role?: 'super_admin' | 'admin';
+      isMainAdmin?: boolean;
       authProvider?: 'supabase' | 'local';
       needsSetup?: boolean;
     }>('/api/auth/me'),
   setupAdmin: async (email: string, password: string) => {
-    const res = await request<{ authenticated: boolean; email: string; token: string }>(
-      '/api/auth/setup',
-      {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      }
-    );
+    const res = await request<{
+      authenticated: boolean;
+      email: string;
+      role?: 'super_admin' | 'admin';
+      isMainAdmin?: boolean;
+      token: string;
+    }>('/api/auth/setup', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
     setStoredToken(res.token);
     return res;
   },
@@ -183,6 +190,8 @@ export const api = {
     const res = await request<{
       authenticated: boolean;
       email: string;
+      role?: 'super_admin' | 'admin';
+      isMainAdmin?: boolean;
       token: string;
       authProvider?: 'supabase' | 'local';
     }>('/api/auth/login', {
@@ -218,8 +227,11 @@ export const api = {
       method: 'POST',
       body: payload instanceof FormData ? payload : JSON.stringify(payload),
     }),
-  updateExecutive: (id: number, formData: FormData) =>
-    request<Executive>(`/api/executives/${id}`, { method: 'PUT', body: formData }),
+  updateExecutive: (id: number, payload: FormData | Record<string, unknown>) =>
+    request<Executive>(`/api/executives/${id}`, {
+      method: 'PUT',
+      body: payload instanceof FormData ? payload : JSON.stringify(payload),
+    }),
   deleteExecutive: (id: number) =>
     request<{ deleted: boolean }>(`/api/executives/${id}`, { method: 'DELETE' }),
 
@@ -252,6 +264,11 @@ export const api = {
     }),
   updateMemo: (id: number, data: Partial<MemoItem>) =>
     request<MemoItem>(`/api/memos/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  saveMemo: (id: number, payload: FormData | Record<string, unknown>) =>
+    request<MemoItem>(`/api/memos/${id}`, {
+      method: 'PUT',
+      body: payload instanceof FormData ? payload : JSON.stringify(payload),
+    }),
   deleteMemo: (id: number) =>
     request<{ deleted: boolean }>(`/api/memos/${id}`, { method: 'DELETE' }),
 
@@ -264,6 +281,11 @@ export const api = {
   createEvent: (payload: FormData | Record<string, unknown>) =>
     request<EventItem>('/api/events', {
       method: 'POST',
+      body: payload instanceof FormData ? payload : JSON.stringify(payload),
+    }),
+  updateEvent: (id: number, payload: FormData | Record<string, unknown>) =>
+    request<EventItem>(`/api/events/${id}`, {
+      method: 'PUT',
       body: payload instanceof FormData ? payload : JSON.stringify(payload),
     }),
   rsvpEvent: (id: number) => request<EventItem>(`/api/events/${id}/rsvp`, { method: 'POST' }),
@@ -288,6 +310,8 @@ export const api = {
   getLandmarks: () => request<CampusLandmark[]>('/api/landmarks'),
   createLandmark: (data: Partial<CampusLandmark>) =>
     request<CampusLandmark>('/api/landmarks', { method: 'POST', body: JSON.stringify(data) }),
+  updateLandmark: (id: number, data: Partial<CampusLandmark>) =>
+    request<CampusLandmark>(`/api/landmarks/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteLandmark: (id: number) =>
     request<{ deleted: boolean }>(`/api/landmarks/${id}`, { method: 'DELETE' }),
 
@@ -301,9 +325,51 @@ export const api = {
       method: 'POST',
       body: payload instanceof FormData ? payload : JSON.stringify(payload),
     }),
+  updateGalleryItem: (id: number, payload: FormData | Record<string, unknown>) =>
+    request<GalleryItem>(`/api/gallery/${id}`, {
+      method: 'PUT',
+      body: payload instanceof FormData ? payload : JSON.stringify(payload),
+    }),
   deleteGalleryItem: (id: number) =>
     request<{ deleted: boolean }>(`/api/gallery/${id}`, { method: 'DELETE' }),
 
-  // Admin stats
+  // Admin stats & complaint Google Form URL
   getAdminStats: () => request<AdminStats>('/api/admin/stats'),
+  getComplaintFormUrl: () => request<ComplaintFormConfig>('/api/complaints/form-url'),
+  updateComplaintFormUrl: (url: string) =>
+    request<ComplaintFormConfig>('/api/complaints/form-url', {
+      method: 'PUT',
+      body: JSON.stringify({ url }),
+    }),
+
+  // Admin accounts management (Main Admin only)
+  getAdmins: () => request<{ admins: AdminAccount[] }>('/api/admins'),
+  createAdmin: (data: {
+    email: string;
+    full_name: string;
+    password?: string;
+    role: 'super_admin' | 'admin';
+    notify_complaints?: boolean;
+  }) =>
+    request<{ admin: AdminAccount; invited: boolean }>('/api/admins', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateAdmin: (
+    id: string,
+    data: {
+      full_name?: string;
+      role?: 'super_admin' | 'admin';
+      notify_complaints?: boolean;
+      password?: string;
+    }
+  ) =>
+    request<AdminAccount>(`/api/admins/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  deleteAdmin: (id: string) =>
+    request<{ deleted: boolean }>(`/api/admins/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
 };

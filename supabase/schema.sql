@@ -150,6 +150,12 @@ CREATE TABLE IF NOT EXISTS public.gallery_items (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- 9. App Settings (e.g., Google Form link for student complaints)
+CREATE TABLE IF NOT EXISTS public.app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
 -- ============================================================================
 -- Row Level Security (RLS)
 -- ============================================================================
@@ -161,6 +167,7 @@ ALTER TABLE public.events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.complaints ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.campus_landmarks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gallery_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.app_settings ENABLE ROW LEVEL SECURITY;
 
 -- Public read access for non-sensitive portal tables
 CREATE POLICY "Public read association_info" ON public.association_info FOR SELECT USING (true);

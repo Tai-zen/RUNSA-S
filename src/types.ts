@@ -139,3 +139,22 @@ export interface AdminStats {
   landmarks: number;
   gallery?: number;
 }
+
+export interface AdminAccount {
+  id: string;
+  email: string;
+  full_name: string;
+  role: 'super_admin' | 'admin';
+  notify_complaints: boolean;
+  created_at: string;
+  last_sign_in_at: string;
+  is_primary: boolean;
+  is_current: boolean;
+}
+
+export interface ComplaintFormConfig {
+  url: string;
+  embedUrl: string;
+  configured: boolean;
+  storage?: 'database' | 'env' | 'none';
+}
