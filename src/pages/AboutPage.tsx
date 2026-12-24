@@ -1,9 +1,37 @@
+import { useEffect, useState } from 'react';
 import { Award, Building2, Clock, Compass, Mail, MapPin, Phone, Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { api } from '../api';
 import { ASSOCIATION_PROFILE } from '../data/associationProfile';
 
 export function AboutPage() {
-  const info = ASSOCIATION_PROFILE;
+  const [contact, setContact] = useState({
+    secretariat_address: ASSOCIATION_PROFILE.secretariat_address,
+    contact_email: ASSOCIATION_PROFILE.contact_email,
+    contact_phone: ASSOCIATION_PROFILE.contact_phone,
+    office_hours: ASSOCIATION_PROFILE.office_hours,
+  });
+
+  useEffect(() => {
+    let active = true;
+    api
+      .getAssociation()
+      .then((res) => {
+        if (!active || !res) return;
+        setContact({
+          secretariat_address: res.secretariat_address || ASSOCIATION_PROFILE.secretariat_address,
+          contact_email: res.contact_email || ASSOCIATION_PROFILE.contact_email,
+          contact_phone: res.contact_phone || ASSOCIATION_PROFILE.contact_phone,
+          office_hours: res.office_hours || ASSOCIATION_PROFILE.office_hours,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const info = { ...ASSOCIATION_PROFILE, ...contact };
 
   return (
     <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-[72px] py-10 space-y-10 animate-fade-in">

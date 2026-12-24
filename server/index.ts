@@ -910,6 +910,21 @@ app.get('/api/association', async (_req, res, next) => {
 app.put('/api/association', requireAdmin, async (req, res, next) => {
   try {
     const body = req.body ?? {};
+    const normalizeContactField = (value: unknown, maxLen: number): string | undefined => {
+      if (typeof value !== 'string') return undefined;
+      return value.trim().slice(0, maxLen);
+    };
+
+    const contactEmail = normalizeContactField(body.contact_email, 160);
+    const contactPhone = normalizeContactField(body.contact_phone, 100);
+    const secretariatAddress = normalizeContactField(body.secretariat_address, 400);
+    const officeHours = normalizeContactField(body.office_hours, 200);
+
+    if (contactEmail !== undefined && contactEmail !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+      res.status(400).json({ error: 'Please enter a valid contact email address.' });
+      return;
+    }
+
     if (isSupabaseConfigured()) {
       const sb = getSupabaseAdmin();
       const { data: existing, error: readErr } = await sb
@@ -938,10 +953,10 @@ app.put('/api/association', requireAdmin, async (req, res, next) => {
           governance_structure: Array.isArray(body.governance_structure)
             ? body.governance_structure
             : existing.governance_structure,
-          contact_email: body.contact_email ?? existing.contact_email,
-          contact_phone: body.contact_phone ?? existing.contact_phone,
-          secretariat_address: body.secretariat_address ?? existing.secretariat_address,
-          office_hours: body.office_hours ?? existing.office_hours,
+          contact_email: contactEmail ?? existing.contact_email,
+          contact_phone: contactPhone ?? existing.contact_phone,
+          secretariat_address: secretariatAddress ?? existing.secretariat_address,
+          office_hours: officeHours ?? existing.office_hours,
           updated_at: new Date().toISOString(),
         })
         .eq('id', 1)
@@ -980,10 +995,10 @@ app.put('/api/association', requireAdmin, async (req, res, next) => {
       body.mission ?? existing.mission,
       body.vision ?? existing.vision,
       governanceStr,
-      body.contact_email ?? existing.contact_email,
-      body.contact_phone ?? existing.contact_phone,
-      body.secretariat_address ?? existing.secretariat_address,
-      body.office_hours ?? existing.office_hours
+      contactEmail ?? String(existing.contact_email ?? ''),
+      contactPhone ?? String(existing.contact_phone ?? ''),
+      secretariatAddress ?? String(existing.secretariat_address ?? ''),
+      officeHours ?? String(existing.office_hours ?? '')
     );
 
     const updated = db.prepare('SELECT * FROM association_info WHERE id = 1').get() as Record<string, unknown>;

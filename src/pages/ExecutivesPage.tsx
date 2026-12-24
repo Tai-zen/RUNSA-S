@@ -27,15 +27,6 @@ export function ExecutivesPage() {
     return ['all', ...Array.from(new Set(sessions)).sort().reverse()];
   }, [executives]);
 
-  const activeSessionLabel = useMemo(() => {
-    if (tab === 'current') {
-      const current = executives.find((e) => e.tenure_type === 'current');
-      return current?.session_year || '2026 / 2027';
-    }
-    if (sessionFilter !== 'all') return sessionFilter;
-    return pastSessions[1] || '2025 / 2026';
-  }, [tab, executives, sessionFilter, pastSessions]);
-
   const filtered = useMemo(() => {
     return executives.filter((e) => {
       if (e.tenure_type !== tab) return false;
@@ -127,21 +118,6 @@ export function ExecutivesPage() {
         </div>
       </div>
 
-      {/* Session Banner */}
-      <div className="obsidian-surface p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="font-serif-editorial text-3xl text-[var(--text-primary)]">{activeSessionLabel}</div>
-          <div className="text-[13px] text-[var(--text-muted)]">
-            {tab === 'current'
-              ? 'RUNSA Executive Council · Current Administration'
-              : 'RUNSA Executive Council · Archived Administration'}
-          </div>
-        </div>
-        <span className="rounded-lg bg-[var(--gold-soft)] text-[var(--gold)] px-3 py-1 text-[10.5px] uppercase tracking-[0.18em] font-medium">
-          {tab === 'current' ? 'Current Roster' : 'Archived Roster'}
-        </span>
-      </div>
-
       {/* 3D Curved Fan Executive Cards */}
       {loading ? (
         <div className="py-12 text-center text-[var(--text-muted)] text-sm">Loading leadership roster...</div>
@@ -152,10 +128,6 @@ export function ExecutivesPage() {
       ) : (
         <ExecutiveCarousel3D executives={filtered} />
       )}
-
-      <div className="obsidian-surface px-5 py-3.5 text-[12.5px] text-[var(--text-muted)]">
-        Official executive records are maintained by the RUNSA Secretariat and updated via the Admin workspace.
-      </div>
     </div>
   );
 }

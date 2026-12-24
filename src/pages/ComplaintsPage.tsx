@@ -8,13 +8,35 @@ import type { ComplaintFormConfig } from '../types';
 export function ComplaintsPage() {
   const [config, setConfig] = useState<ComplaintFormConfig | null>(null);
   const [loading, setLoading] = useState(true);
+  const [contact, setContact] = useState({
+    contact_email: ASSOCIATION_PROFILE.contact_email,
+    secretariat_address: ASSOCIATION_PROFILE.secretariat_address,
+    office_hours: ASSOCIATION_PROFILE.office_hours,
+  });
 
   useEffect(() => {
-    api
-      .getComplaintFormUrl()
-      .then((res) => setConfig(res))
-      .catch(() => setConfig({ url: '', embedUrl: '', configured: false }))
-      .finally(() => setLoading(false));
+    let active = true;
+    Promise.all([
+      api.getComplaintFormUrl().catch(() => ({ url: '', embedUrl: '', configured: false })),
+      api.getAssociation().catch(() => null),
+    ])
+      .then(([formRes, assocRes]) => {
+        if (!active) return;
+        setConfig(formRes);
+        if (assocRes) {
+          setContact({
+            contact_email: assocRes.contact_email || ASSOCIATION_PROFILE.contact_email,
+            secretariat_address: assocRes.secretariat_address || ASSOCIATION_PROFILE.secretariat_address,
+            office_hours: assocRes.office_hours || ASSOCIATION_PROFILE.office_hours,
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -115,11 +137,11 @@ export function ComplaintsPage() {
               </div>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <a
-                  href={`mailto:${ASSOCIATION_PROFILE.contact_email}`}
+                  href={`mailto:${contact.contact_email}`}
                   className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-deep)] hover:bg-[var(--accent)] text-white text-[11px] uppercase tracking-[0.16em] px-5 py-2.5 transition shadow-sm"
                 >
                   <Mail className="w-4 h-4" />
-                  <span>{ASSOCIATION_PROFILE.contact_email}</span>
+                  <span>{contact.contact_email}</span>
                 </a>
                 <Link
                   to="/admin?tab=complaints"
@@ -152,8 +174,8 @@ export function ComplaintsPage() {
               Contact Redeemer’s University Campus Security or the University Health Centre directly. Form submissions are reviewed by the RUNSA Welfare Desk.
             </p>
             <div className="pt-2 border-t border-[var(--hairline)] space-y-1 text-[12.5px] text-[var(--text-secondary)]">
-              <div>{ASSOCIATION_PROFILE.secretariat_address}</div>
-              <div className="text-[var(--text-muted)]">{ASSOCIATION_PROFILE.office_hours}</div>
+              <div>{contact.secretariat_address}</div>
+              <div className="text-[var(--text-muted)]">{contact.office_hours}</div>
             </div>
           </div>
         </div>

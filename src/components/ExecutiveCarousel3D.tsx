@@ -515,10 +515,6 @@ export function ExecutiveCarousel3D({ executives }: ExecutiveCarousel3DProps) {
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
-
-          <p className="text-[11.5px] text-[var(--text-muted)]">
-            Drag, scroll, use arrow keys, or click the active card to view profile
-          </p>
         </div>
       )}
 

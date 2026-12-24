@@ -828,4 +828,75 @@
     transform: none !important;
     opacity: 1 !important;
   }
+
+  .runsa-arc-spin,
+  .runsa-halo-orbit,
+  .runsa-crest-float,
+  .runsa-flame-pulse,
+  .runsa-progress-indeterminate {
+    animation: none !important;
+  }
 }
+
+/* RUNSA-branded loading animations */
+.runsa-arc-spin {
+  transform-origin: 18px 18px;
+  animation: runsaSpin 0.9s linear infinite;
+}
+
+.runsa-halo-orbit {
+  transform-origin: 60px 60px;
+  animation: runsaSpin 1.6s linear infinite;
+}
+
+.runsa-crest-float {
+  animation: runsaCrestFloat 2.1s ease-in-out infinite;
+}
+
+.runsa-flame-pulse {
+  transform-origin: 50% 80%;
+  animation: runsaFlamePulse 0.95s ease-in-out infinite alternate;
+}
+
+.runsa-progress-indeterminate {
+  animation: runsaIndeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes runsaSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes runsaCrestFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03);
+  }
+}
+
+@keyframes runsaFlamePulse {
+  0% {
+    opacity: 0.86;
+    transform: scaleY(0.92) scaleX(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1.08) scaleX(1.03);
+  }
+}
+
+@keyframes runsaIndeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
